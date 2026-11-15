@@ -77,13 +77,12 @@
   padding: 0.65rem 1.1rem;
 }
 
-.mission-hero,
-.mission-how {
+.mission-hero {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.9fr);
   align-items: center;
-  gap: 3rem;
-  padding-block: 3.5rem;
+  gap: clamp(2rem, 5vw, 4rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
 }
 
 .mission-eyebrow {
@@ -117,9 +116,26 @@
   margin-bottom: 0.65rem;
 }
 
-.mission-hero p:not(.mission-eyebrow),
-.mission-how p {
-  margin-bottom: 1.5rem;
+.mission-hero-copy {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+}
+
+.mission-hero-copy > p {
+  margin: 0;
+}
+
+.mission-hero-copy .mission-symbol {
+  margin-bottom: 0.25rem;
+}
+
+.mission-hero-copy > .mission-button {
+  justify-self: start;
+}
+
+.mission-hero-account {
+  margin-top: 0.5rem !important;
 }
 
 .mission-intro {
@@ -139,11 +155,11 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding-block: 1.5rem;
+  padding-block: 1rem;
   border-bottom: 1px solid hsl(var(--border));
 }
 
-.mission-rhythm-row > span {
+.mission-rhythm-icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -151,25 +167,41 @@
   height: 3.5rem;
   border-radius: 50%;
   background: hsl(var(--secondary));
+  border: 0;
+  cursor: pointer;
+  font-size: 1.5rem;
 }
 
-.mission-rhythm-row:nth-of-type(2) > span {
+.mission-rhythm-icon:hover {
+  filter: brightness(0.97);
+}
+
+.mission-rhythm-icon:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+.mission-rhythm-icon-presence {
   background: hsl(var(--nuj-amber-light));
 }
 
-.mission-rhythm-row:nth-of-type(3) > span {
+.mission-rhythm-icon-send-nuj {
   background: hsl(152 81% 96%);
 }
 
-.mission-rhythm-row p,
-.mission-rhythm-note {
-  font-size: 0.75rem;
-  color: hsl(var(--muted-foreground));
-  margin-bottom: 0 !important;
+.mission-rhythm-row > strong {
+  font-size: 0.875rem;
 }
 
-.mission-rhythm-note {
-  margin-top: 1.5rem;
+.mission-rhythm-popover {
+  width: min(20rem, calc(100vw - 2rem));
+  line-height: 1.5;
+}
+
+.mission-rhythm-popover p {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  margin: 0;
 }
 
 .mission-why {
@@ -321,7 +353,14 @@
   text-align: center;
 }
 
-.mission-audience > div:first-child > p:last-child {
+#businesses > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.mission-audience-description {
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
 }
@@ -358,16 +397,23 @@
   padding-block: 3rem;
 }
 
-.mission-belief p:not(.mission-eyebrow) {
+.mission-belief .mission-container {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.mission-belief p {
   max-width: 40rem;
-  margin: 0 auto 2rem;
+  margin: 0;
 }
 
 .mission-start-actions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
+  margin-top: 0.5rem;
 }
 
 .mission-sources {
@@ -402,28 +448,38 @@
 }
 
 @media (max-width: 800px) {
-  .mission-hero,
-  .mission-how {
+  .mission-hero {
     grid-template-columns: 1fr;
-    gap: 2.5rem;
-    padding-block: 3.5rem;
+    gap: 2rem;
+    padding-block: 2.5rem;
   }
 
   .mission-grid,
   .mission-connection-loop,
   .mission-audience {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 1.25rem;
   }
 
   .mission-why,
   .mission-belief {
-    padding-block: 3.5rem;
+    padding-block: 2.5rem;
+  }
+
+  .mission-community {
+    padding-block: 2.5rem;
   }
 
   .mission-footer {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 900px) {
+  .mission-hero {
+    grid-template-columns: 1fr;
+    gap: 2rem;
   }
 }
 
@@ -435,7 +491,25 @@
   .mission-rhythm,
   .mission-steps,
   .mission-audience {
-    padding: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .mission-audience-nav {
+    gap: 0.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .mission-audience-nav a {
+    max-width: 100%;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .mission-audience h3 {
+    font-size: 1.125rem;
+  }
+
+  .mission-rhythm-row {
+    gap: 0.75rem;
   }
 
   .mission-footer span {

@@ -3,7 +3,33 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, Coffee, UsersRound } from "lucide-react";
 import { NUJ_SYMBOLS } from "@/lib/nujSymbols";
 import { APP_STORE_URL } from "@/lib/mateInvite";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import "./Mission.css";
+
+const RhythmItem = ({ symbol, title, summary, details, iconClass }: {
+  symbol: string;
+  title: string;
+  summary: string;
+  details: string[];
+  iconClass: string;
+}) => (
+  <div className="mission-rhythm-row">
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className={`mission-rhythm-icon ${iconClass}`} aria-label={`More about ${title}`}>
+          <span aria-hidden="true">{symbol}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="mission-rhythm-popover">
+        <div className="space-y-2">
+          <h3 className="font-semibold">{summary}</h3>
+          {details.map((detail) => <p key={detail}>{detail}</p>)}
+        </div>
+      </PopoverContent>
+    </Popover>
+    <strong>{title}</strong>
+  </div>
+);
 
 const Mission = () => {
   useEffect(() => {
@@ -24,7 +50,7 @@ const Mission = () => {
 
       <main id="mission-content">
         <section className="mission-hero mission-container" aria-labelledby="mission-title">
-          <div>
+          <div className="mission-hero-copy">
             <span className="mission-symbol bg-secondary text-5xl" aria-hidden="true">{NUJ_SYMBOLS.presence}</span>
             <h1 id="mission-title">Stay connected with your mates.</h1>
             <p className="mission-intro"><strong>Let your mates know you're around, without needing to think of something to say.</strong></p>
@@ -32,15 +58,42 @@ const Mission = () => {
             <p>NUJ makes it easy to stay connected. Check in with one tap, see when your mates last checked in and send someone a little nudge when you haven't heard from them.</p>
             <p>No messages to write. No conversations to keep up with. Just a simple way to stay on each other's radar.</p>
             <a className="mission-button" href={APP_STORE_URL}>Download on the App Store <ArrowRight size={18} aria-hidden="true" /></a>
-            <p className="mt-3 text-xs text-muted-foreground">Available for iPhone.</p>
-            <p className="text-xs text-muted-foreground">You can also create an account online and sign in using the same details in the app.</p>
+            <p className="mission-hero-account text-xs text-muted-foreground">You can also create an account online and sign in using the same details in the app.</p>
           </div>
           <div id="how" className="mission-rhythm" aria-labelledby="how-title">
             <h2 id="how-title">How NUJ works</h2>
             <p>Three simple ways to stay connected.</p>
-            <div className="mission-rhythm-row"><span className="text-2xl" aria-hidden="true">{NUJ_SYMBOLS.checkIn}</span><div><strong>Check in</strong><p><strong>Let your mates know you're around.</strong></p><p>Tap once to check in. Your check-in is visible to all your connected mates, so they can see you're around without you having to message anyone.</p><p>No explanation or conversation needed.</p></div></div>
-            <div className="mission-rhythm-row"><span className="text-2xl" aria-hidden="true">{NUJ_SYMBOLS.presence}</span><div><strong>See who's around</strong><p><strong>Know when your mates last checked in.</strong></p><p>See whether your mates checked in today, yesterday or a few days ago.</p><p>Your connected mates can see your check-in too. It's a simple way for everyone to stay aware of each other without having to ask.</p></div></div>
-            <div className="mission-rhythm-row"><span className="text-2xl" aria-hidden="true">{NUJ_SYMBOLS.sendNuj}</span><div><strong>Send a NUJ</strong><p><strong>Let someone know you're thinking of them.</strong></p><p>If a mate has gone quiet, send them a NUJ.</p><p>They'll receive a push notification if they've enabled notifications, letting them know you're still there.</p><p>No message needed. No pressure to reply.</p></div></div>
+            <RhythmItem
+              symbol={NUJ_SYMBOLS.checkIn}
+              title="Check in"
+              summary="Let your mates know you're around."
+              details={[
+                "Tap once to check in. Your check-in is visible to all your connected mates, so they can see you're around without you having to message anyone.",
+                "No explanation or conversation needed.",
+              ]}
+              iconClass="mission-rhythm-icon-check-in"
+            />
+            <RhythmItem
+              symbol={NUJ_SYMBOLS.presence}
+              title="See who's around"
+              summary="Know when your mates last checked in."
+              details={[
+                "See whether your mates checked in today, yesterday or a few days ago.",
+                "Your connected mates can see your check-in too. It's a simple way for everyone to stay aware of each other without having to ask.",
+              ]}
+              iconClass="mission-rhythm-icon-presence"
+            />
+            <RhythmItem
+              symbol={NUJ_SYMBOLS.sendNuj}
+              title="Send a NUJ"
+              summary="Let someone know you're thinking of them."
+              details={[
+                "If a mate has gone quiet, send them a NUJ.",
+                "They'll receive a push notification if they've enabled notifications, letting them know you're still there.",
+                "No message needed. No pressure to reply.",
+              ]}
+              iconClass="mission-rhythm-icon-send-nuj"
+            />
           </div>
         </section>
 
@@ -68,7 +121,8 @@ const Mission = () => {
             <div>
               <span className="mission-symbol bg-secondary" aria-hidden="true"><UsersRound /></span>
               <h3 id="mates-title">Groups of mates</h3>
-              <p>Old mates, team mates, school mates, holiday mates or any group of people who want to keep in touch.</p>
+              <p className="mission-audience-description">Old mates, team mates, school mates, holiday mates or any group of people who want to keep in touch.</p>
+              <a href={APP_STORE_URL} className="mission-text-link">Get NUJ for iPhone <ArrowRight size={18} aria-hidden="true" /></a>
             </div>
             <div>
               <p><strong>Stay connected without the group-chat conversation.</strong></p>
@@ -76,7 +130,6 @@ const Mission = () => {
               <p>Send a NUJ to give someone a gentle nudge when they've gone quiet.</p>
               <p>There's no group-chat conversation to keep up with and no pressure to find something to say.</p>
               <p className="mission-audience-value">Just a way to stay connected between the times you see each other, making it easier to get together again.</p>
-              <a href={APP_STORE_URL} className="mission-text-link">Get NUJ for iPhone <ArrowRight size={18} aria-hidden="true" /></a>
             </div>
           </section>
 
@@ -84,14 +137,13 @@ const Mission = () => {
             <div>
               <span className="mission-symbol bg-emerald-50" aria-hidden="true"><UsersRound /></span>
               <h3 id="community-groups-title">Community and support groups</h3>
-              <p>If you organise or host a regular group, NUJ gives members a way to stay connected beyond the times you bring everyone together.</p>
+              <p className="mission-audience-description">If you organise or host a regular group, NUJ gives members a way to stay connected beyond the times you bring everyone together.</p>
+              <a href={APP_STORE_URL} className="mission-text-link">Get NUJ for iPhone <ArrowRight size={18} aria-hidden="true" /></a>
             </div>
             <div>
               <p><strong>Keep your group connected between meet-ups.</strong></p>
               <p>Invite members to a shared NUJ group. They can check in, see when others last checked in and send each other a NUJ without needing to start a conversation.</p>
               <p className="mission-audience-value">It's a simple way to maintain the connections people make through your group, even when they're not meeting in person.</p>
-              <p>Joining NUJ is entirely optional for members.</p>
-              <a href={APP_STORE_URL} className="mission-text-link">Get NUJ for iPhone <ArrowRight size={18} aria-hidden="true" /></a>
             </div>
           </section>
 
@@ -99,18 +151,15 @@ const Mission = () => {
             <div>
               <span className="mission-symbol bg-amber-50" aria-hidden="true"><Coffee /></span>
               <h3 id="businesses-title">Businesses and venues</h3>
-              <p>Venues where groups of mates can meet.</p>
+              <p className="mission-audience-description">Venues where groups of mates can meet.</p>
+              <a href="mailto:charlie@nuj.social" className="mission-text-link">Become a venue partner</a>
             </div>
             <div>
-              <p><strong>Give groups of mates a reason to meet at your venue.</strong></p>
-              <p>NUJ helps people stay connected and encourages them to spend time together in person.</p>
-              <p>As a venue partner, you can give groups of mates somewhere to meet and a reason to choose your venue.</p>
-              <p className="font-semibold">Promote what's happening</p>
+              <p className="font-semibold">Give groups a reason to meet at yours</p>
+              <p>NUJ helps people stay connected and encourages them to spend time together in person. Give groups a reason to visit by offering something to encourage mates to meet at your venue, such as discounted coffee or a group incentive when they get together.</p>
+              <p className="font-semibold">Promote What's happening</p>
               <p>Let local groups know about events at your venue, whether that's live sport, pub quizzes, comedy nights, live music or something else worth getting together for.</p>
-              <p className="font-semibold">Give groups a reason to visit</p>
-              <p>Offer something to encourage mates to meet at your venue, such as discounted coffee or a group incentive when they get together.</p>
-              <p className="mission-audience-value">Whether you're a pub, café or another place where people meet, NUJ can help bring more people together in the real world.</p>
-              <a href="mailto:charlie@nuj.social" className="mission-text-link">Enquire about becoming a venue partner</a>
+              <p className="mission-audience-value">If you're a place where people meet, NUJ can help bring more people to you.</p>
               <p>Email: <a href="mailto:charlie@nuj.social" className="underline">charlie@nuj.social</a></p>
             </div>
           </section>
@@ -121,12 +170,10 @@ const Mission = () => {
           <div className="mission-container">
             <h2 id="belief-title">Get started with NUJ</h2>
             <p><strong>Add your mates. Check in. See who's around. Send a NUJ.</strong></p>
-            <p>A little less pressure to message. A little easier to stay connected.</p>
             <div className="mission-start-actions">
               <a href={APP_STORE_URL} className="mission-button">Download on the App Store <ArrowRight size={18} aria-hidden="true" /></a>
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">Available for iPhone.</p>
-            <p className="text-sm text-muted-foreground">You can also create an account online and use the same account details to sign in to the iPhone app.</p>
+            <p className="mission-app-account text-sm text-muted-foreground">You can also create an account online and use the same account details to sign in to the iPhone app.</p>
             <p className="text-sm text-muted-foreground">Push notifications, including notifications when someone sends you a NUJ, are available through the iPhone app when notifications are enabled.</p>
             <Link to="/auth?mode=register" className="mission-text-link">Create an account online <ArrowRight size={18} aria-hidden="true" /></Link>
           </div>

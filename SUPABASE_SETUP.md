@@ -4,6 +4,16 @@
 > For production or any new environment, use the checked-in migrations in [supabase/migrations](supabase/migrations) as the source of truth.
 > The current signup flow depends on migrations through 027, including verified-email profile lookup and automatic profile user_code generation.
 
+## Native Apple sign-in (testing only)
+
+Enable Sign in with Apple on the `social.nuj.app` App ID and register that bundle ID
+under Supabase Authentication > Sign In / Providers > Apple. A native-only sign-in
+does not need the Apple OAuth client secret. Build with
+`VITE_ENABLE_APPLE_SIGN_IN=true npm run cap:sync` to show the button on iOS, then
+test on a signed iPhone build. Leave the flag unset for production: the existing
+account-deletion function does not yet revoke Apple tokens, as Apple requires.
+Implement and verify token revocation before releasing Apple sign-in.
+
 ## 1. Create Supabase Project
 
 1. Go to [supabase.com](https://supabase.com)

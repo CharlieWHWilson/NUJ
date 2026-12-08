@@ -18,6 +18,7 @@
 		7A6C4B012EDC100100C1A123 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B002EDC100100C1A123 /* SceneDelegate.swift */; };
 		7A6C4B112EDC100100C1A123 /* BadgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */; };
 		7A6C4B212EDC100100C1A123 /* NujBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */; };
+		7A6C4B312EDC100100C1A123 /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */; };
 		7FBD46CD2FFFBE4400376A82 /* AppClip.app in Embed App Clips */ = {isa = PBXBuildFile; fileRef = 7FBD46C12FFFBE4200376A82 /* AppClip.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -58,6 +59,7 @@
 		7A6C4B002EDC100100C1A123 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgePlugin.swift; sourceTree = "<group>"; };
 		7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujBridgeViewController.swift; sourceTree = "<group>"; };
+		7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
 		7FB1BF202FFD9BA4007E715D /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7FBD46C12FFFBE4200376A82 /* AppClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AppClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -124,6 +126,7 @@
 				7A6C4B002EDC100100C1A123 /* SceneDelegate.swift */,
 				7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */,
 				7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */,
+				7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -254,6 +257,7 @@
 				7A6C4B012EDC100100C1A123 /* SceneDelegate.swift in Sources */,
 				7A6C4B112EDC100100C1A123 /* BadgePlugin.swift in Sources */,
 				7A6C4B212EDC100100C1A123 /* NujBridgeViewController.swift in Sources */,
+				7A6C4B312EDC100100C1A123 /* AppleSignInPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

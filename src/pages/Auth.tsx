@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { getRegistrationNameError, registerUser, loginUser, requestPasswordReset } from "@/lib/auth";
 import { WhatIsNujDialog } from "@/components/WhatIsNujDialog";
+import { isAppleSignInEnabled, loginWithApple } from "@/lib/appleSignIn";
+import { toast } from "sonner";
 
 type AuthMode = "login" | "register" | "reset";
 
@@ -23,6 +25,23 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
+  const submitApple = async () => {
+    if (loading) return;
+    setErrorMessage("");
+    setSuccessMessage("");
+    setLoading(true);
+    try {
+      const { notice } = await loginWithApple();
+      if (notice) toast.info(notice);
+    } catch (failure) {
+      if (!(failure instanceof Error && "code" in failure && failure.code === "CANCELED")) {
+        setErrorMessage(failure instanceof Error ? failure.message : "Apple sign-in failed. Please try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const submitReset = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading) return;
@@ -41,6 +60,7 @@ const Auth = () => {
 
   const submitLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading) return;
     setErrorMessage("");
     setSuccessMessage("");
     setLoading(true);
@@ -62,6 +82,7 @@ const Auth = () => {
 
   const submitRegister = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading) return;
     setErrorMessage("");
     setSuccessMessage("");
 
@@ -137,6 +158,19 @@ const Auth = () => {
           <p role="status" className="text-sm text-success mb-4">{successMessage}</p>
         )}
 
+        {mode !== "reset" && isAppleSignInEnabled() && (
+          <div className="mb-4 space-y-2">
+            <button type="button" onClick={() => void submitApple()} disabled={loading} className="w-full h-11 rounded-xl bg-black text-white font-medium disabled:opacity-50">
+              <span aria-hidden="true" className="mr-2 text-lg">&#xF8FF;</span>Continue with Apple
+            </button>
+            <p className="text-xs text-muted-foreground text-center">
+              By continuing, you agree to our <Link to="/terms" className="underline">Terms of Use</Link>{" "}
+              and <Link to="/privacy" className="underline">Privacy Policy</Link>.
+            </p>
+            <p className="text-xs text-muted-foreground text-center">or use email</p>
+          </div>
+        )}
+
         {mode === "reset" ? (
           <form className="space-y-3" onSubmit={(event) => void submitReset(event)}>
             <h2 className="text-base font-semibold">Reset password</h2>
@@ -160,7 +194,7 @@ const Auth = () => {
               onChange={(event) => setLoginPassword(event.target.value)}
               required
             />
-            <button type="submit" className="w-full h-11 nuj-btn-primary">
+            <button type="submit" disabled={loading} className="w-full h-11 nuj-btn-primary disabled:opacity-50">
               Log in
             </button>
             <button type="button" onClick={() => { setMode("reset"); setErrorMessage(""); setSuccessMessage(""); }} className="text-xs text-muted-foreground underline">Forgot password?</button>
@@ -195,7 +229,7 @@ const Auth = () => {
               onChange={(event) => setRegisterConfirmPassword(event.target.value)}
               required
             />
-            <button type="submit" className="w-full h-11 nuj-btn-primary">
+            <button type="submit" disabled={loading} className="w-full h-11 nuj-btn-primary disabled:opacity-50">
               Create account
             </button>
             <p className="text-xs text-muted-foreground pt-1 text-center">

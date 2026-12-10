@@ -34,6 +34,7 @@ import {
 } from "./lib/mateInvite";
 import { scheduleDailyReminderNotification } from "./lib/dailyReminder";
 import { isAuthenticated, isVerifiedAuthUser } from "./lib/auth";
+import { isAppleSignInInProgress, onAppleSignInComplete } from "./lib/appleSignIn";
 import { registerForPushNotifications, syncPendingPushToken } from "./lib/pushNotifications";
 import { clearAttentionBadgeCount, initializeAttentionBadge } from "./lib/attentionBadge";
 
@@ -176,16 +177,24 @@ const App = () => {
   useEffect(() => {
     const checkAuth = async () => {
       const authenticated = await isAuthenticated();
-      setAuthState(authenticated ? "authenticated" : "unauthenticated");
+      if (!isAppleSignInInProgress()) {
+        setAuthState(authenticated ? "authenticated" : "unauthenticated");
+      }
     };
 
-    checkAuth();
+    void checkAuth();
+    const stopListening = onAppleSignInComplete(() => { void checkAuth(); });
 
     const authSubscription = supabase.auth.onAuthStateChange((_, session) => {
-      setAuthState(session && isVerifiedAuthUser(session.user) ? "authenticated" : "unauthenticated");
+      if (!isAppleSignInInProgress()) {
+        setAuthState(session && isVerifiedAuthUser(session.user) ? "authenticated" : "unauthenticated");
+      }
     });
 
-    return () => authSubscription.data?.subscription?.unsubscribe();
+    return () => {
+      stopListening();
+      authSubscription.data?.subscription?.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

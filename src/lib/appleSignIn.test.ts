@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
+  is: vi.fn(),
   maybeSingle: vi.fn(),
   native: vi.fn(),
   platform: vi.fn(),
@@ -25,11 +26,11 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { isAppleSignInEnabled, loginWithApple } from "./appleSignIn";
+import { isAppleSignInEnabled, isAppleSignInInProgress, loginWithApple, onAppleSignInComplete } from "./appleSignIn";
 
 describe("native Apple sign-in", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "  Alex   Jones " });
     mocks.signInWithIdToken.mockResolvedValue({
       data: { user: { id: "nuj-user", email: "relay@example.test", user_metadata: {} }, session: {} },
@@ -37,10 +38,12 @@ describe("native Apple sign-in", () => {
     });
     mocks.updateUser.mockResolvedValue({ error: null });
     mocks.clearPendingName.mockResolvedValue(undefined);
-    mocks.update.mockReturnValue({ eq: mocks.eq });
-    mocks.select.mockReturnValue({ eq: mocks.eq });
-    mocks.eq.mockReturnValue({ eq: mocks.eq, maybeSingle: mocks.maybeSingle, then: (resolve: (value: unknown) => void) => resolve({ error: null }) });
-    mocks.maybeSingle.mockResolvedValue({ data: { username: "Alex Jones" }, error: null });
+    const query = { eq: mocks.eq, is: mocks.is, select: mocks.select, maybeSingle: mocks.maybeSingle };
+    mocks.update.mockReturnValue(query);
+    mocks.select.mockReturnValue(query);
+    mocks.eq.mockReturnValue(query);
+    mocks.is.mockReturnValue(query);
+    mocks.maybeSingle.mockResolvedValue({ data: { username: "NUJ user" }, error: null });
     mocks.native.mockReturnValue(true);
     mocks.platform.mockReturnValue("ios");
     vi.stubEnv("VITE_ENABLE_APPLE_SIGN_IN", "true");
@@ -55,13 +58,15 @@ describe("native Apple sign-in", () => {
     expect(isAppleSignInEnabled()).toBe(false);
   });
 
-  it("exchanges the Apple token and saves a name only over the generated email fallback", async () => {
+  it("exchanges the Apple token and replaces the generated name", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { username: "NUJ user" }, error: null })
+      .mockResolvedValueOnce({ data: { username: "Alex Jones" }, error: null });
     await expect(loginWithApple()).resolves.toEqual({});
     expect(mocks.signInWithIdToken).toHaveBeenCalledWith({ provider: "apple", token: "identity-token", nonce: "raw-nonce" });
     expect(mocks.updateUser).toHaveBeenCalledWith({ data: { full_name: "Alex Jones" } });
     expect(mocks.update).toHaveBeenCalledWith({ username: "Alex Jones", name: "Alex Jones" });
     expect(mocks.eq).toHaveBeenCalledWith("id", "nuj-user");
-    expect(mocks.eq).toHaveBeenCalledWith("username", "relay@example.test");
+    expect(mocks.eq).toHaveBeenCalledWith("username", "NUJ user");
     expect(mocks.clearPendingName).toHaveBeenCalledWith({ user: "apple-user" });
   });
 
@@ -70,8 +75,10 @@ describe("native Apple sign-in", () => {
       data: { user: { id: "nuj-user", email: "relay@example.test", user_metadata: { name: "Existing name" } }, session: {} },
       error: null,
     });
+    mocks.maybeSingle.mockResolvedValue({ data: { username: "Existing name" }, error: null });
     await loginWithApple();
     expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("keeps the first name for retry and informs the user when saving it fails", async () => {
@@ -84,6 +91,7 @@ describe("native Apple sign-in", () => {
 
   it("suggests adding a name only when no name is available and the profile has a fallback", async () => {
     mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "" });
+    mocks.maybeSingle.mockResolvedValue({ data: { username: "Alex Jones" }, error: null });
     await expect(loginWithApple()).resolves.toEqual({});
     mocks.maybeSingle.mockResolvedValue({ data: { username: "relay@example.test" }, error: null });
     await expect(loginWithApple()).resolves.toEqual({ notice: "You can add your name in your profile." });
@@ -93,5 +101,74 @@ describe("native Apple sign-in", () => {
     mocks.signInWithIdToken.mockResolvedValue({ data: { user: null, session: null }, error: new Error("invalid token") });
     await expect(loginWithApple()).rejects.toThrow("invalid token");
     expect(mocks.clearPendingName).not.toHaveBeenCalled();
+  });
+
+  it("repairs a legacy blank profile name without requiring an email", async () => {
+    mocks.signInWithIdToken.mockResolvedValue({
+      data: { user: { id: "nuj-user", email: null, user_metadata: {} }, session: {} },
+      error: null,
+    });
+
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { username: null }, error: null })
+      .mockResolvedValueOnce({ data: { username: "Alex Jones" }, error: null });
+    await expect(loginWithApple()).resolves.toEqual({});
+    expect(mocks.is).toHaveBeenCalledWith("username", null);
+    expect(mocks.clearPendingName).toHaveBeenCalledOnce();
+  });
+
+  it("replaces a unique-index fallback without exposing the email as a name", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { username: "NUJ user nuj-user" }, error: null })
+      .mockResolvedValueOnce({ data: { username: "Alex Jones" }, error: null });
+    await expect(loginWithApple()).resolves.toEqual({});
+    expect(mocks.eq).toHaveBeenCalledWith("username", "NUJ user nuj-user");
+  });
+
+  it("preserves the Apple name if the profile is missing or cannot be updated", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    await expect(loginWithApple()).resolves.toHaveProperty("notice");
+    expect(mocks.clearPendingName).not.toHaveBeenCalled();
+
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { username: "NUJ user" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: { username: "NUJ user" }, error: null });
+    await expect(loginWithApple()).resolves.toHaveProperty("notice");
+    expect(mocks.clearPendingName).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("keeps a concurrently changed username instead of overwriting it", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { username: "NUJ user" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: { username: "Chosen name" }, error: null });
+    await expect(loginWithApple()).resolves.toEqual({});
+    expect(mocks.clearPendingName).toHaveBeenCalledOnce();
+  });
+
+  it("notifies listeners only after the sign-in and profile update finish", async () => {
+    let finishSignIn: (value: { token: string; nonce: string; user: string; name: string }) => void = () => {};
+    mocks.signIn.mockImplementationOnce(() => new Promise((resolve) => { finishSignIn = resolve; }));
+    const listener = vi.fn();
+    const unsubscribe = onAppleSignInComplete(listener);
+    const result = loginWithApple();
+    expect(isAppleSignInInProgress()).toBe(true);
+    await expect(loginWithApple()).rejects.toThrow("already in progress");
+    expect(listener).not.toHaveBeenCalled();
+    finishSignIn({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "Alex Jones" });
+    await result;
+    expect(isAppleSignInInProgress()).toBe(false);
+    expect(listener).toHaveBeenCalledOnce();
+    unsubscribe();
+  });
+
+  it("clears the in-progress state when Apple sign-in is cancelled", async () => {
+    const listener = vi.fn();
+    const unsubscribe = onAppleSignInComplete(listener);
+    mocks.signIn.mockRejectedValueOnce(Object.assign(new Error("Cancelled"), { code: "CANCELED" }));
+    await expect(loginWithApple()).rejects.toThrow("Cancelled");
+    expect(isAppleSignInInProgress()).toBe(false);
+    expect(listener).toHaveBeenCalledOnce();
+    await expect(loginWithApple()).resolves.toEqual({});
+    unsubscribe();
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Capacitor } from "@capacitor/core";
 
@@ -6,8 +6,14 @@ const isAuthenticatedMock = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
 const getCurrentUserMock = vi.hoisted(() => vi.fn());
 const supabaseGetUserMock = vi.hoisted(() => vi.fn());
 const resetPasswordMock = vi.hoisted(() => vi.fn());
+const appleMocks = vi.hoisted(() => ({
+  enabled: false,
+  inProgress: false,
+  listeners: new Set<() => void>(),
+  login: vi.fn(),
+}));
 const onAuthStateChangeMock = vi.hoisted(() =>
-  vi.fn(() => ({
+  vi.fn((_callback: (event: string, session: { user: { email_confirmed_at: string } } | null) => void) => ({
     data: {
       subscription: {
         unsubscribe: vi.fn(),
@@ -20,6 +26,17 @@ vi.mock("./lib/auth", () => ({
   isAuthenticated: isAuthenticatedMock,
   getCurrentUser: getCurrentUserMock,
   requestPasswordReset: resetPasswordMock,
+  isVerifiedAuthUser: (user: { email_confirmed_at?: string } | null) => Boolean(user?.email_confirmed_at),
+}));
+
+vi.mock("./lib/appleSignIn", () => ({
+  isAppleSignInEnabled: () => appleMocks.enabled,
+  isAppleSignInInProgress: () => appleMocks.inProgress,
+  onAppleSignInComplete: (listener: () => void) => {
+    appleMocks.listeners.add(listener);
+    return () => { appleMocks.listeners.delete(listener); };
+  },
+  loginWithApple: appleMocks.login,
 }));
 
 vi.mock("./lib/supabase", () => ({
@@ -48,6 +65,9 @@ describe("App integration routing", () => {
     supabaseGetUserMock.mockResolvedValue({ data: { user: null } });
     resetPasswordMock.mockReset();
     resetPasswordMock.mockResolvedValue(undefined);
+    appleMocks.enabled = false;
+    appleMocks.inProgress = false;
+    appleMocks.listeners.clear();
   });
 
   afterEach(() => {
@@ -89,6 +109,32 @@ describe("App integration routing", () => {
     expect(screen.queryByRole("button", { name: "Get in touch" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "About NUJ" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "What is NUJ?" })).toBeInTheDocument();
+  });
+
+  it("waits for Apple profile setup before redirecting an authenticated user", async () => {
+    appleMocks.enabled = true;
+    isAuthenticatedMock.mockResolvedValue(false);
+    let finish: () => void = () => {};
+    appleMocks.login.mockImplementation(() => {
+      appleMocks.inProgress = true;
+      return new Promise<{ notice?: string }>((resolve) => {
+        finish = () => {
+          appleMocks.inProgress = false;
+          appleMocks.listeners.forEach((listener) => listener());
+          resolve({});
+        };
+      });
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Apple" }));
+    const callback = onAuthStateChangeMock.mock.calls.at(-1)?.[0];
+    expect(callback).toBeDefined();
+    act(() => callback?.("SIGNED_IN", { user: { email_confirmed_at: "2026-01-01" } }));
+    expect(screen.getByText("Sign in or create an account")).toBeInTheDocument();
+
+    isAuthenticatedMock.mockResolvedValue(true);
+    await act(async () => { finish(); });
+    expect(await screen.findByText("You good?")).toBeInTheDocument();
   });
 
   it("lands on check-in from / when authenticated", async () => {

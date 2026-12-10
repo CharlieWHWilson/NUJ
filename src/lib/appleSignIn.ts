@@ -15,12 +15,33 @@ interface AppleSignInPlugin {
 
 const AppleSignIn = registerPlugin<AppleSignInPlugin>("AppleSignIn");
 
+let signInInProgress = false;
+const completionListeners = new Set<() => void>();
+
+export const isAppleSignInInProgress = () => signInInProgress;
+
+export const onAppleSignInComplete = (listener: () => void) => {
+  completionListeners.add(listener);
+  return () => { completionListeners.delete(listener); };
+};
+
 export const isAppleSignInEnabled = () =>
   import.meta.env.VITE_ENABLE_APPLE_SIGN_IN === "true"
   && Capacitor.isNativePlatform()
   && Capacitor.getPlatform() === "ios";
 
 export const loginWithApple = async (): Promise<{ notice?: string }> => {
+  if (signInInProgress) throw new Error("Apple sign-in is already in progress.");
+  signInInProgress = true;
+  try {
+    return await completeAppleSignIn();
+  } finally {
+    signInInProgress = false;
+    for (const listener of completionListeners) listener();
+  }
+};
+
+const completeAppleSignIn = async (): Promise<{ notice?: string }> => {
   const credential = await AppleSignIn.signIn();
   const { data, error } = await supabase.auth.signInWithIdToken({
     provider: "apple",
@@ -32,14 +53,21 @@ export const loginWithApple = async (): Promise<{ notice?: string }> => {
 
   const name = credential.name.trim().replace(/\s+/g, " ");
   try {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) throw new Error("Apple sign-in profile was not created.");
+
+    const isFallbackName = (value: string | null) => !value?.trim()
+      || value === "NUJ user" || value === `NUJ user ${data.user.id.slice(0, 6)}`
+      || value === `NUJ user ${data.user.id}`
+      || value === "Unknown user" || value === data.user.email;
+    const username = profile.username;
     if (!name) {
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("username")
-        .eq("id", data.user.id)
-        .maybeSingle();
-      if (profileError) throw profileError;
-      return !profile?.username?.trim() || profile.username === data.user.email || profile.username === "Unknown user"
+      return isFallbackName(username)
         ? { notice: "You can add your name in your profile." }
         : {};
     }
@@ -50,13 +78,28 @@ export const loginWithApple = async (): Promise<{ notice?: string }> => {
       if (metadataError) throw metadataError;
     }
 
-    if (data.user.email) {
-      const { error: profileError } = await supabase
+    if (isFallbackName(username)) {
+      const update = supabase
         .from("profiles")
         .update({ username: name, name })
-        .eq("id", data.user.id)
-        .eq("username", data.user.email);
-      if (profileError) throw profileError;
+        .eq("id", data.user.id);
+      const { data: updated, error: updateError } = await (username === null
+        ? update.is("username", null)
+        : update.eq("username", username))
+        .select("username")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) {
+        const { data: current, error: currentError } = await supabase
+          .from("profiles")
+          .select("username")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        if (currentError) throw currentError;
+        if (!current || isFallbackName(current.username)) {
+          throw new Error("Apple sign-in profile name was not updated.");
+        }
+      }
     }
     await AppleSignIn.clearPendingName({ user: credential.user });
     return {};

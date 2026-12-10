@@ -10,7 +10,12 @@ Enable Sign in with Apple on the `social.nuj.app` App ID and register that bundl
 under Supabase Authentication > Sign In / Providers > Apple. A native-only sign-in
 does not need the Apple OAuth client secret. Build with
 `VITE_ENABLE_APPLE_SIGN_IN=true npm run cap:sync` to show the button on iOS, then
-test on a signed iPhone build. Leave the flag unset for production: the existing
+test on a signed iPhone build against a dedicated test Supabase project. Apply
+`049_fix_auth_profile_name_fallback.sql` to that project's existing migrations
+before testing new accounts. Test new and returning users, Apple private email,
+missing names, cancellation, and existing account linking. Apple private relay
+emails need the appropriate Apple email-source setup for app emails to reach users.
+Leave the flag unset for production: the existing
 account-deletion function does not yet revoke Apple tokens, as Apple requires.
 Implement and verify token revocation before releasing Apple sign-in.
 

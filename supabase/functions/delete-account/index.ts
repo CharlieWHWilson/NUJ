@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getAppleConfig, revokeRefreshToken } from "../_shared/apple.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,6 +74,26 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Transfer ownership of your shared groups before deleting your account, or explicitly confirm their deletion." }), {
         status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+    if (user.identities?.some((identity) => identity.provider === "apple")) {
+      const { data: stored, error: storedError } = await adminClient.from("apple_refresh_tokens")
+        .select("refresh_token").eq("user_id", user.id).maybeSingle();
+      if (storedError) {
+        return new Response(JSON.stringify({ error: "Unable to check Apple credentials. Please try again." }), {
+          status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (stored) {
+        const appleConfig = getAppleConfig();
+        try {
+          if (!appleConfig) throw new Error("Apple is not configured");
+          await revokeRefreshToken(appleConfig, stored.refresh_token);
+        } catch (_error) {
+          return new Response(JSON.stringify({ error: "Unable to revoke Apple sign-in. Please try again." }), {
+            status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
     }
     const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
 

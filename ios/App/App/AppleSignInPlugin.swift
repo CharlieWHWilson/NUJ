@@ -73,6 +73,7 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
             return
         }
 
+        let authorizationCode = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
         let nameKey = "appleSignIn.pendingName.\(credential.user)"
         if let fullName = credential.fullName {
             let name = [fullName.givenName, fullName.middleName, fullName.familyName]
@@ -88,6 +89,7 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
             "token": token,
             "nonce": nonce,
             "user": credential.user,
+            "authorizationCode": authorizationCode,
             "name": UserDefaults.standard.string(forKey: nameKey) ?? ""
         ])
     }

@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   clearPendingName: vi.fn(),
   signInWithIdToken: vi.fn(),
   updateUser: vi.fn(),
+  invoke: vi.fn(),
   update: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("./supabase", () => ({
   supabase: {
     auth: { signInWithIdToken: mocks.signInWithIdToken, updateUser: mocks.updateUser },
+    functions: { invoke: mocks.invoke },
     from: () => ({ update: mocks.update, select: mocks.select }),
   },
 }));
@@ -47,6 +49,13 @@ describe("native Apple sign-in", () => {
     mocks.native.mockReturnValue(true);
     mocks.platform.mockReturnValue("ios");
     vi.stubEnv("VITE_ENABLE_APPLE_SIGN_IN", "true");
+  });
+
+  it("stores the authorization code for later revocation without blocking sign-in if that fails", async () => {
+    mocks.signIn.mockResolvedValue({ token: "t", nonce: "n", user: "u", name: "", authorizationCode: "code-1" });
+    mocks.invoke.mockRejectedValue(new Error("offline"));
+    await expect(loginWithApple()).resolves.toBeDefined();
+    expect(mocks.invoke).toHaveBeenCalledWith("apple-link", expect.objectContaining({ body: { authorizationCode: "code-1" } }));
   });
 
   it("only enables the button for an explicitly enabled iOS build", () => {

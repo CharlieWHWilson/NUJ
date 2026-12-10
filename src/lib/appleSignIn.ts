@@ -5,6 +5,7 @@ interface AppleCredential {
   token: string;
   nonce: string;
   user: string;
+  authorizationCode?: string;
   name: string;
 }
 
@@ -50,6 +51,19 @@ const completeAppleSignIn = async (): Promise<{ notice?: string }> => {
   });
   if (error) throw error;
   if (!data.user || !data.session) throw new Error("Apple sign-in did not create a session.");
+
+  // Best effort: lets the server revoke the Apple token when the account is deleted.
+  if (credential.authorizationCode) {
+    try {
+      await supabase.functions.invoke("apple-link", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+        body: { authorizationCode: credential.authorizationCode },
+      });
+    } catch (linkError) {
+      console.warn("Unable to store Apple credentials for revocation:", linkError);
+    }
+  }
 
   const name = credential.name.trim().replace(/\s+/g, " ");
   try {

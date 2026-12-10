@@ -15,9 +15,17 @@ test on a signed iPhone build against a dedicated test Supabase project. Apply
 before testing new accounts. Test new and returning users, Apple private email,
 missing names, cancellation, and existing account linking. Apple private relay
 emails need the appropriate Apple email-source setup for app emails to reach users.
-Leave the flag unset for production: the existing
-account-deletion function does not yet revoke Apple tokens, as Apple requires.
-Implement and verify token revocation before releasing Apple sign-in.
+
+Token revocation (Apple guideline 5.1.1(v)): sign-in sends Apple's authorization
+code to the `apple-link` edge function, which stores the refresh token in
+`apple_refresh_tokens` (migration `050_apple_refresh_tokens.sql`). `delete-account`
+revokes it before deleting the user and refuses to delete if revocation fails.
+Setup: apply 050, set the function secrets `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+`APPLE_PRIVATE_KEY` (contents of the Sign in with Apple `.p8` key) and optionally
+`APPLE_CLIENT_ID` (defaults to `social.nuj.app`), then deploy `apple-link` and
+`delete-account`. Accounts created before this was deployed have no stored token,
+so only revocation for new Apple sign-ins is covered. Verify on a device before
+releasing with the flag on.
 
 ## 1. Create Supabase Project
 

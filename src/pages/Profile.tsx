@@ -25,6 +25,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/lib/supabase";
 import { APP_STORE_URL, buildAddMateLink, buildInviteMessage } from "@/lib/mateInvite";
 import { listSharedGroups } from "@/lib/sharedGroups";
+import { requestAppleAuthorizationCode } from "@/lib/appleSignIn";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -151,18 +152,26 @@ const Profile = () => {
         throw new Error("You must be logged in to delete your account.");
       }
 
-      const { error } = await supabase.functions.invoke("delete-account", {
+      const deleteAccount = (appleAuthorizationCode?: string) => supabase.functions.invoke("delete-account", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: { deleteOwnedSharedGroups: ownedGroups.length > 0 },
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: { deleteOwnedSharedGroups: ownedGroups.length > 0, appleAuthorizationCode },
       });
-
+      let { error } = await deleteAccount();
       if (error) {
-        console.error("Delete account function error:", error);
-        alert(error.message || "Failed to delete account.");
-        return;
+        const response = "context" in error && error.context instanceof Response ? error.context : null;
+        const details = response ? await response.json().catch(() => null) as { code?: string; error?: string } | null : null;
+        if (details?.code === "APPLE_REAUTH_REQUIRED") {
+          const code = await requestAppleAuthorizationCode();
+          ({ error } = await deleteAccount(code));
+        } else {
+          throw new Error(details?.error || "Failed to delete account. Please try again.");
+        }
+      }
+      if (error) {
+        const response = "context" in error && error.context instanceof Response ? error.context : null;
+        const details = response ? await response.json().catch(() => null) as { error?: string } | null : null;
+        throw new Error(details?.error || "Failed to delete account. Please try again.");
       }
 
       clearAppStorage();

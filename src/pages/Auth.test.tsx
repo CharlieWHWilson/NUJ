@@ -21,11 +21,13 @@ describe("Apple sign-in on the auth page", () => {
   });
 
   it("starts Apple sign-in and displays errors", async () => {
-    mocks.login.mockRejectedValue(new Error("Apple sign-in unavailable"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.login.mockRejectedValue(new Error("technical backend error"));
     render(<MemoryRouter><Auth /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Apple sign-in unavailable");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't sign in with Apple. Please try again.");
     expect(mocks.login).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it("does not display an error when the user cancels", async () => {

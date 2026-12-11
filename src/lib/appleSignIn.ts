@@ -31,6 +31,23 @@ export const isAppleSignInEnabled = () =>
   && Capacitor.isNativePlatform()
   && Capacitor.getPlatform() === "ios";
 
+export const requestAppleAuthorizationCode = async (): Promise<string> => {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "ios") {
+    throw new Error("Please delete your account in the NUJ iPhone app, or contact support for help.");
+  }
+  try {
+    const credential = await AppleSignIn.signIn();
+    if (!credential.authorizationCode) throw new Error("Apple did not provide an authorization code.");
+    return credential.authorizationCode;
+  } catch (failure) {
+    if (failure instanceof Error && "code" in failure && failure.code === "CANCELED") {
+      throw new Error("Apple confirmation cancelled. Your account hasn't been deleted.");
+    }
+    console.error("Apple account confirmation failed:", failure);
+    throw new Error("Couldn't confirm your Apple account. Please try again.");
+  }
+};
+
 export const loginWithApple = async (): Promise<{ notice?: string }> => {
   if (signInInProgress) throw new Error("Apple sign-in is already in progress.");
   signInInProgress = true;
@@ -52,17 +69,21 @@ const completeAppleSignIn = async (): Promise<{ notice?: string }> => {
   if (error) throw error;
   if (!data.user || !data.session) throw new Error("Apple sign-in did not create a session.");
 
-  // Best effort: lets the server revoke the Apple token when the account is deleted.
+  let credentialNotice: string | undefined;
   if (credential.authorizationCode) {
     try {
-      await supabase.functions.invoke("apple-link", {
+      const { error: linkError } = await supabase.functions.invoke("apple-link", {
         method: "POST",
         headers: { Authorization: `Bearer ${data.session.access_token}` },
         body: { authorizationCode: credential.authorizationCode },
       });
+      if (linkError) throw linkError;
     } catch (linkError) {
       console.warn("Unable to store Apple credentials for revocation:", linkError);
+      credentialNotice = "You're signed in. You may need to confirm your Apple account if you delete your NUJ account.";
     }
+  } else {
+    credentialNotice = "You're signed in. You may need to confirm your Apple account if you delete your NUJ account.";
   }
 
   const name = credential.name.trim().replace(/\s+/g, " ");
@@ -81,9 +102,8 @@ const completeAppleSignIn = async (): Promise<{ notice?: string }> => {
       || value === "Unknown user" || value === data.user.email;
     const username = profile.username;
     if (!name) {
-      return isFallbackName(username)
-        ? { notice: "You can add your name in your profile." }
-        : {};
+      const notice = [credentialNotice, isFallbackName(username) ? "You can add a username in your profile." : undefined].filter(Boolean).join(" ");
+      return notice ? { notice } : {};
     }
 
     const metadata = data.user.user_metadata;
@@ -116,9 +136,9 @@ const completeAppleSignIn = async (): Promise<{ notice?: string }> => {
       }
     }
     await AppleSignIn.clearPendingName({ user: credential.user });
-    return {};
+    return credentialNotice ? { notice: credentialNotice } : {};
   } catch (failure) {
     console.error("Could not save Apple sign-in name", failure);
-    return { notice: "Your name couldn't be saved. You can update it in your profile." };
+    return { notice: [credentialNotice, "Couldn't save your name. You can update your username in your profile."].filter(Boolean).join(" ") };
   }
 };

@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import Profile from "./Profile";
 
-const mocks = vi.hoisted(() => ({ update: vi.fn(), reset: vi.fn(), groups: vi.fn(), user: { id: "user", username: "Charlie", email: "charlie@example.test", userCode: "ABC1234" } }));
+const mocks = vi.hoisted(() => ({
+  update: vi.fn(), reset: vi.fn(), groups: vi.fn(), invoke: vi.fn(), refresh: vi.fn(),
+  signOut: vi.fn(), appleCode: vi.fn(),
+  user: { id: "user", username: "Charlie", email: "charlie@example.test", userCode: "ABC1234" },
+}));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => mocks.user }));
 vi.mock("@/lib/auth", () => ({ updateCurrentUsername: mocks.update, requestPasswordReset: mocks.reset, logoutUser: vi.fn() }));
 vi.mock("@/lib/dailyReminder", () => ({
@@ -13,6 +17,14 @@ vi.mock("@/lib/dailyReminder", () => ({
 }));
 vi.mock("@/lib/attentionBadge", () => ({ initializeAttentionBadge: vi.fn() }));
 vi.mock("@/lib/sharedGroups", () => ({ listSharedGroups: mocks.groups }));
+vi.mock("@/lib/appleSignIn", () => ({ requestAppleAuthorizationCode: mocks.appleCode }));
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/utils")>(),
+  clearAppStorage: vi.fn(),
+}));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { auth: { refreshSession: mocks.refresh, signOut: mocks.signOut }, functions: { invoke: mocks.invoke } },
+}));
 
 function mount() { render(<MemoryRouter><Profile /></MemoryRouter>); }
 
@@ -24,6 +36,10 @@ describe("profile username editing", () => {
     mocks.reset.mockResolvedValue(undefined);
     mocks.groups.mockReset();
     mocks.groups.mockResolvedValue([]);
+    mocks.invoke.mockReset();
+    mocks.refresh.mockReset().mockResolvedValue({ data: { session: { access_token: "access" } }, error: null });
+    mocks.signOut.mockReset().mockResolvedValue({ error: null });
+    mocks.appleCode.mockReset().mockResolvedValue("apple-code");
   });
 
   it("starts read-only and keeps the NUJ code unchanged after saving", async () => {
@@ -57,6 +73,39 @@ describe("profile username editing", () => {
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("for every member"));
     await waitFor(() => expect(screen.getByRole("button", { name: "Delete account" })).toBeEnabled());
     confirm.mockRestore();
+  });
+
+  it("requests Apple reauthorization and retries account deletion when needed", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mocks.invoke.mockResolvedValueOnce({
+      error: { context: new Response(JSON.stringify({ code: "APPLE_REAUTH_REQUIRED" }), { status: 409 }) },
+    }).mockResolvedValueOnce({ error: null });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" }));
+    expect(mocks.appleCode).toHaveBeenCalledOnce();
+    expect(mocks.invoke).toHaveBeenLastCalledWith("delete-account", expect.objectContaining({
+      body: { deleteOwnedSharedGroups: false, appleAuthorizationCode: "apple-code" },
+    }));
+    confirm.mockRestore();
+  });
+
+  it("does not delete or sign out when Apple reauthorization fails", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.invoke.mockResolvedValueOnce({
+      error: { context: new Response(JSON.stringify({ code: "APPLE_REAUTH_REQUIRED" }), { status: 409 }) },
+    });
+    mocks.appleCode.mockRejectedValueOnce(new Error("Apple confirmation cancelled. Your account hasn't been deleted."));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Apple confirmation cancelled. Your account hasn't been deleted."));
+    expect(mocks.invoke).toHaveBeenCalledOnce();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    confirm.mockRestore();
+    alert.mockRestore();
+    log.mockRestore();
   });
 
   it("allows retry after a password reset failure and only confirms successful sending", async () => {

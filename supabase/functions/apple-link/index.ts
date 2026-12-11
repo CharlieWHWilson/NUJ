@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { exchangeAuthorizationCode, getAppleConfig } from "../_shared/apple.ts";
+import { appleSubjects, exchangeAuthorizationCode, getAppleConfig } from "../_shared/apple.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,13 +40,16 @@ Deno.serve(async (req) => {
       return respond({ error: "Missing authorization code" }, 400);
     }
 
-    const refreshToken = await exchangeAuthorizationCode(config, body.authorizationCode);
+    const subjects = appleSubjects(user.identities);
+    if (!subjects.length) return respond({ error: "Unable to verify Apple identity." }, 409);
+    const { refreshToken, subject } = await exchangeAuthorizationCode(config, body.authorizationCode, subjects);
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     const { error } = await adminClient.from("apple_refresh_tokens")
-      .upsert({ user_id: user.id, refresh_token: refreshToken, updated_at: new Date().toISOString() });
+      .upsert({ user_id: user.id, refresh_token: refreshToken, verified_subject: subject, updated_at: new Date().toISOString() });
     if (error) return respond({ error: "Unable to save Apple credentials." }, 503);
     return respond({ success: true });
   } catch (error) {
-    return respond({ error: error instanceof Error ? error.message : "Unexpected server error" }, 500);
+    console.error("Apple credential setup failed:", error);
+    return respond({ error: "Unable to set up Apple credentials. Please try again." }, 500);
   }
 });

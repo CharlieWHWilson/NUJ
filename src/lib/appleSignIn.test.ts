@@ -28,16 +28,17 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { isAppleSignInEnabled, isAppleSignInInProgress, loginWithApple, onAppleSignInComplete } from "./appleSignIn";
+import { isAppleSignInEnabled, isAppleSignInInProgress, loginWithApple, onAppleSignInComplete, requestAppleAuthorizationCode } from "./appleSignIn";
 
 describe("native Apple sign-in", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "  Alex   Jones " });
+    mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", authorizationCode: "code-1", name: "  Alex   Jones " });
     mocks.signInWithIdToken.mockResolvedValue({
-      data: { user: { id: "nuj-user", email: "relay@example.test", user_metadata: {} }, session: {} },
+      data: { user: { id: "nuj-user", email: "relay@example.test", user_metadata: {} }, session: { access_token: "access-token" } },
       error: null,
     });
+    mocks.invoke.mockResolvedValue({ error: null });
     mocks.updateUser.mockResolvedValue({ error: null });
     mocks.clearPendingName.mockResolvedValue(undefined);
     const query = { eq: mocks.eq, is: mocks.is, select: mocks.select, maybeSingle: mocks.maybeSingle };
@@ -51,11 +52,38 @@ describe("native Apple sign-in", () => {
     vi.stubEnv("VITE_ENABLE_APPLE_SIGN_IN", "true");
   });
 
-  it("stores the authorization code for later revocation without blocking sign-in if that fails", async () => {
+  it("reports credential storage errors without blocking sign-in", async () => {
     mocks.signIn.mockResolvedValue({ token: "t", nonce: "n", user: "u", name: "", authorizationCode: "code-1" });
-    mocks.invoke.mockRejectedValue(new Error("offline"));
-    await expect(loginWithApple()).resolves.toBeDefined();
+    mocks.invoke.mockResolvedValue({ error: new Error("offline") });
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(loginWithApple()).resolves.toEqual({ notice: expect.stringContaining("You may need to confirm your Apple account") });
     expect(mocks.invoke).toHaveBeenCalledWith("apple-link", expect.objectContaining({ body: { authorizationCode: "code-1" } }));
+    warning.mockRestore();
+  });
+
+  it("reports a missing authorization code", async () => {
+    mocks.signIn.mockResolvedValue({ token: "t", nonce: "n", user: "u", name: "" });
+    await expect(loginWithApple()).resolves.toEqual({ notice: expect.stringContaining("You may need to confirm your Apple account") });
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+
+  it("requests a fresh Apple code for deletion only on native iOS", async () => {
+    await expect(requestAppleAuthorizationCode()).resolves.toBe("code-1");
+    mocks.platform.mockReturnValue("web");
+    await expect(requestAppleAuthorizationCode()).rejects.toThrow("iPhone app");
+    expect(mocks.signIn).toHaveBeenCalledOnce();
+  });
+
+  it("explains that cancellation leaves the account intact", async () => {
+    mocks.signIn.mockRejectedValueOnce(Object.assign(new Error("Cancelled"), { code: "CANCELED" }));
+    await expect(requestAppleAuthorizationCode()).rejects.toThrow("Apple confirmation cancelled. Your account hasn't been deleted.");
+  });
+
+  it("shows a clear message when Apple account confirmation fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.signIn.mockRejectedValueOnce(new Error("technical error"));
+    await expect(requestAppleAuthorizationCode()).rejects.toThrow("Couldn't confirm your Apple account. Please try again.");
+    log.mockRestore();
   });
 
   it("only enables the button for an explicitly enabled iOS build", () => {
@@ -93,17 +121,17 @@ describe("native Apple sign-in", () => {
   it("keeps the first name for retry and informs the user when saving it fails", async () => {
     mocks.updateUser.mockResolvedValue({ error: new Error("offline") });
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(loginWithApple()).resolves.toEqual({ notice: "Your name couldn't be saved. You can update it in your profile." });
+    await expect(loginWithApple()).resolves.toEqual({ notice: "Couldn't save your name. You can update your username in your profile." });
     expect(mocks.clearPendingName).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 
   it("suggests adding a name only when no name is available and the profile has a fallback", async () => {
-    mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "" });
+    mocks.signIn.mockResolvedValue({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", authorizationCode: "code-1", name: "" });
     mocks.maybeSingle.mockResolvedValue({ data: { username: "Alex Jones" }, error: null });
     await expect(loginWithApple()).resolves.toEqual({});
     mocks.maybeSingle.mockResolvedValue({ data: { username: "relay@example.test" }, error: null });
-    await expect(loginWithApple()).resolves.toEqual({ notice: "You can add your name in your profile." });
+    await expect(loginWithApple()).resolves.toEqual({ notice: "You can add a username in your profile." });
   });
 
   it("does not discard the name when Supabase rejects the sign-in", async () => {
@@ -155,7 +183,7 @@ describe("native Apple sign-in", () => {
   });
 
   it("notifies listeners only after the sign-in and profile update finish", async () => {
-    let finishSignIn: (value: { token: string; nonce: string; user: string; name: string }) => void = () => {};
+    let finishSignIn: (value: { token: string; nonce: string; user: string; authorizationCode: string; name: string }) => void = () => {};
     mocks.signIn.mockImplementationOnce(() => new Promise((resolve) => { finishSignIn = resolve; }));
     const listener = vi.fn();
     const unsubscribe = onAppleSignInComplete(listener);
@@ -163,7 +191,7 @@ describe("native Apple sign-in", () => {
     expect(isAppleSignInInProgress()).toBe(true);
     await expect(loginWithApple()).rejects.toThrow("already in progress");
     expect(listener).not.toHaveBeenCalled();
-    finishSignIn({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", name: "Alex Jones" });
+    finishSignIn({ token: "identity-token", nonce: "raw-nonce", user: "apple-user", authorizationCode: "code-1", name: "Alex Jones" });
     await result;
     expect(isAppleSignInInProgress()).toBe(false);
     expect(listener).toHaveBeenCalledOnce();

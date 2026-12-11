@@ -35,7 +35,8 @@ const Auth = () => {
       if (notice) toast.info(notice);
     } catch (failure) {
       if (!(failure instanceof Error && "code" in failure && failure.code === "CANCELED")) {
-        setErrorMessage(failure instanceof Error ? failure.message : "Apple sign-in failed. Please try again.");
+        console.error("Apple sign-in failed:", failure);
+        setErrorMessage("Couldn't sign in with Apple. Please try again.");
       }
     } finally {
       setLoading(false);

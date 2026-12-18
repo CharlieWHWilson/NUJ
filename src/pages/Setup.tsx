@@ -90,7 +90,7 @@ const Setup = () => {
 
         <section className="setup-section" aria-labelledby="get-help">
           <h2 id="get-help">Get help</h2>
-          <p>Email <a href="mailto:charlie@nuj.social">charlie@nuj.social</a> if you need help. [TO CONFIRM] This is the contact address to publish.</p>
+          <p>Email <a href="mailto:charlie@nuj.social">charlie@nuj.social</a> if you need help.</p>
         </section>
       </main>
 

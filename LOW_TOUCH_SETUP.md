@@ -13,7 +13,6 @@ instance, and native/web token refresh and notification actions need verificatio
 | Lock-screen actions ("👍 I'm good", "👋 Got it") | `src/lib/notificationActions.ts`, `ios/App/App/NujNotificationDelegate.swift` | App Store build |
 | Siri / Shortcuts / Action Button ("Check in on NUJ") | `ios/App/App/NujIntents.swift` | App Store build (iOS 16+) |
 | Home-screen quick actions (long-press icon) | `ios/App/App/NujQuickActions.swift`, `Info.plist` | App Store build |
-| Opt-in "opening NUJ counts as a check-in" | `src/lib/autoCheckin.ts`, Profile page | Web deploy |
 | Server-side smart reminders | `supabase/functions/send-checkin-reminders`, migrations 052–054 | Migrations + edge function + schedule + app build flag |
 
 ## 1. Database
@@ -84,8 +83,8 @@ Nothing to configure by hand — but note what changed, as it needs a new App St
 - `UIApplicationShortcutItems` in `Info.plist` adds "Check in" and "See who's around" to the icon's
   long-press menu. "Check in" performs the check-in natively *and* opens the confirmation screen.
 - `NujIntents.swift` exposes `CheckInIntent` as an App Shortcut. Siri phrases: "Check in on NUJ",
-  "I'm good on NUJ", "Tell NUJ I'm here". It also appears in Shortcuts (for automations such as
-  *when my alarm stops → run Check in*, NFC tags, the Action Button), and Spotlight.
+  "I'm good on NUJ", "Tell NUJ I'm here". Siri and Shortcuts require the person to confirm before
+  checking in, even when an automation starts the action.
 - `NujSessionPlugin.swift` mirrors the Supabase session into the Keychain so these native entry
   points can call the API with the WebView closed. If the access token has expired, native code
   refreshes it and the web layer adopts the rotated tokens on its next read
@@ -99,8 +98,8 @@ After `npm run cap:sync`, archive as usual (see README).
 ## 4. Verifying on a device
 
 1. Sign in once (this seeds the Keychain session).
-2. Settings → "Count opening NUJ as a check-in" toggles the implicit check-in.
+2. Opening or returning to NUJ must not check you in automatically.
 3. Long-press the app icon → *Check in* should land on "You're here today".
-4. Say "Hey Siri, check in on NUJ" with the app closed → spoken confirmation, no app launch.
+4. Say "Hey Siri, check in on NUJ" with the app closed → confirm the action when prompted.
 5. Enable the reminder, wait for the server push → long-press it → *👍 I'm good* checks you in from
    the lock screen; the badge clears.

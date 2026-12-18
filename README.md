@@ -7,7 +7,7 @@ NUJ is a Vite + React app that helps people stay connected with mates.
 Shared-group database migration and release steps: [Shared Groups Setup](SHARED_GROUPS_SETUP.md).
 
 Low-touch check-ins (lock-screen actions, Siri / Shortcuts, quick actions, server-side smart
-reminders, auto check-in on open): [Low-touch Setup](LOW_TOUCH_SETUP.md).
+reminders): [Low-touch Setup](LOW_TOUCH_SETUP.md).
 
 ## Website explainer page
 

@@ -12,6 +12,10 @@ const appleMocks = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   login: vi.fn(),
 }));
+const checkinMocks = vi.hoisted(() => ({
+  useLegacySetting: false,
+  perform: vi.fn(async () => undefined),
+}));
 const onAuthStateChangeMock = vi.hoisted(() =>
   vi.fn((_callback: (event: string, session: { user: { email_confirmed_at: string } } | null) => void) => ({
     data: {
@@ -48,6 +52,23 @@ vi.mock("./lib/supabase", () => ({
   },
 }));
 
+vi.mock("./lib/checkin", () => ({ performCheckin: checkinMocks.perform }));
+vi.mock("./lib/reminderPreferences", () => ({ syncReminderPreferencesAndSchedule: vi.fn(async () => {}) }));
+vi.mock("./lib/attentionBadge", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./lib/attentionBadge")>(),
+  initializeAttentionBadge: vi.fn(async () => {}),
+}));
+vi.mock("./lib/supabaseData", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./lib/supabaseData")>();
+  return {
+    ...original,
+    getCurrentUserId: () => checkinMocks.useLegacySetting ? Promise.resolve("user-1") : original.getCurrentUserId(),
+    getLatestCheckinForUser: (userId: string) => checkinMocks.useLegacySetting
+      ? Promise.resolve(null)
+      : original.getLatestCheckinForUser(userId),
+  };
+});
+
 vi.mock("./lib/dailyReminder", () => ({
   scheduleDailyReminderNotification: vi.fn(),
   recordLastCheckin: vi.fn(),
@@ -61,7 +82,19 @@ vi.mock("./lib/dailyReminder", () => ({
 import App from "./App";
 
 describe("App integration routing", () => {
+  let originalLocalStorage: PropertyDescriptor | undefined;
+
   beforeEach(() => {
+    originalLocalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+    const storage = new Map<string, string>();
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+        removeItem: (key: string) => storage.delete(key),
+      },
+    });
     window.history.pushState({}, "", "/");
     getCurrentUserMock.mockResolvedValue(null);
     supabaseGetUserMock.mockResolvedValue({ data: { user: null } });
@@ -70,9 +103,13 @@ describe("App integration routing", () => {
     appleMocks.enabled = false;
     appleMocks.inProgress = false;
     appleMocks.listeners.clear();
+    checkinMocks.useLegacySetting = false;
+    checkinMocks.perform.mockClear();
   });
 
   afterEach(() => {
+    if (originalLocalStorage) Object.defineProperty(window, "localStorage", originalLocalStorage);
+    else Reflect.deleteProperty(window, "localStorage");
     vi.clearAllMocks();
     vi.restoreAllMocks();
   });
@@ -148,6 +185,20 @@ describe("App integration routing", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/check-in");
     });
+  });
+
+  it("does not check in on opening or returning, even with the legacy automatic setting", async () => {
+    window.localStorage.setItem("nuj.auto_checkin_on_open", "1");
+    checkinMocks.useLegacySetting = true;
+    isAuthenticatedMock.mockResolvedValue(true);
+
+    render(<App />);
+    expect(await screen.findByText("You good?")).toBeInTheDocument();
+    await act(async () => {
+      fireEvent(document, new Event("visibilitychange"));
+      await Promise.resolve();
+    });
+    expect(checkinMocks.perform).not.toHaveBeenCalled();
   });
 
   it("opens registration directly from the explainer's online signup link", async () => {

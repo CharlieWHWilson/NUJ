@@ -4,7 +4,7 @@ import { clearAttentionBadgeCount, setNeedsCheckInAndSyncBadge } from "@/lib/att
 
 export const CHECKIN_UPDATED_EVENT = "nuj:checkin-updated";
 
-// Shared by the check-in button and every low-touch entry point (notification actions, auto check-in).
+// Shared by the check-in button and notification actions.
 export const performCheckin = async () => {
   await upsertCurrentUserCheckin();
   recordLastCheckin(new Date());

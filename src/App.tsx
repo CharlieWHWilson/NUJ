@@ -45,7 +45,6 @@ import {
 import { clearAttentionBadgeCount, initializeAttentionBadge } from "./lib/attentionBadge";
 import { registerLocalNotificationActionListener, registerNotificationActionTypes } from "./lib/notificationActions";
 import { syncReminderPreferencesAndSchedule } from "./lib/reminderPreferences";
-import { maybeAutoCheckin } from "./lib/autoCheckin";
 import { addNativeActionListener, markNativeSessionCheckPending } from "./lib/nativeSession";
 
 const queryClient = new QueryClient();
@@ -219,7 +218,6 @@ const App = () => {
     void registerForPushNotifications().then(() => syncReminderPreferencesAndSchedule());
     void syncPendingPushToken();
     void initializeAttentionBadge();
-    void maybeAutoCheckin();
 
     // Server reminders need a device to push to, so re-sync once the APNs token lands.
     const handlePushTokenUpdated = () => {
@@ -238,7 +236,6 @@ const App = () => {
     const handleVisibilityChange = () => {
       if (!document.hidden) {
         void initializeAttentionBadge();
-        void maybeAutoCheckin();
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -247,7 +244,6 @@ const App = () => {
       ? CapacitorApp.addListener("appStateChange", ({ isActive }) => {
         if (isActive) {
           void initializeAttentionBadge();
-          void maybeAutoCheckin();
         }
       })
       : null;

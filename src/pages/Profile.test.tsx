@@ -56,6 +56,11 @@ describe("profile username editing", () => {
     expect(screen.getByText("ABC1234")).toBeInTheDocument();
   });
 
+  it("does not offer automatic check-in on app open", () => {
+    mount();
+    expect(screen.queryByRole("switch", { name: /count opening NUJ as a check-in/i })).not.toBeInTheDocument();
+  });
+
   it("cancels without writing or changing the displayed username", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Edit username" }));

@@ -5,7 +5,9 @@ import Capacitor
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Installed before Capacitor's router exists and re-wrapped once the bridge loads
+        // (NujBridgeViewController), so lock-screen actions work however the app was launched.
+        NujNotificationDelegate.shared.install()
         return true
     }
 

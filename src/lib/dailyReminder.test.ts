@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getUpcomingReminderDates, hasReminderIntervalElapsed, scheduleDailyReminderNotification, scheduleInactivityReminder } from "./dailyReminder";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getUpcomingReminderDates, hasReminderIntervalElapsed, scheduleDailyReminderNotification, scheduleInactivityReminder, setServerReminderDeliveryActive } from "./dailyReminder";
 
 const native = vi.hoisted(() => ({
   enabled: false, cancel: vi.fn(), schedule: vi.fn(),
@@ -52,6 +52,7 @@ describe("hasReminderIntervalElapsed", () => {
 describe("native reminder preferences", () => {
   let storage: Map<string, string>;
   beforeEach(() => {
+    vi.stubEnv("VITE_SERVER_CHECKIN_REMINDERS_ENABLED", "");
     native.enabled = true;
     native.cancel.mockReset();
     native.schedule.mockReset();
@@ -63,6 +64,7 @@ describe("native reminder preferences", () => {
       removeItem: (key: string) => storage.delete(key),
     } });
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("cancels every reminder including weekly inactivity when disabled", async () => {
     storage.set("nuj.daily_reminder", JSON.stringify({ enabled: false, time: "08:00", intervalDays: 1 }));
@@ -81,12 +83,33 @@ describe("native reminder preferences", () => {
     storage.set("nuj.daily_reminder", JSON.stringify({ enabled: true, time: "08:00", intervalDays: 1 }));
     storage.set("nuj.last_checkin_at", new Date().toISOString());
     await scheduleDailyReminderNotification();
-    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1001 })] });
-    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1002 })] });
+    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1001, actionTypeId: "NUJ_CHECKIN_REMINDER" })] });
+    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1002, actionTypeId: "NUJ_CHECKIN_REMINDER" })] });
     native.schedule.mockClear();
     storage.set("nuj.daily_reminder", JSON.stringify({ enabled: false, time: "08:00", intervalDays: 1 }));
     await scheduleDailyReminderNotification();
     expect(native.schedule).not.toHaveBeenCalled();
+  });
+
+  it("leaves delivery to the server once it owns reminders for this device", async () => {
+    vi.stubEnv("VITE_SERVER_CHECKIN_REMINDERS_ENABLED", "true");
+    storage.set("nuj.daily_reminder", JSON.stringify({ enabled: true, time: "08:00", intervalDays: 1 }));
+    storage.set("nuj.last_checkin_at", new Date().toISOString());
+    setServerReminderDeliveryActive(true);
+    await scheduleDailyReminderNotification();
+    expect(native.cancel).toHaveBeenCalledWith({ notifications: expect.arrayContaining([{ id: 1001 }, { id: 1002 }]) });
+    expect(native.schedule).not.toHaveBeenCalled();
+
+    setServerReminderDeliveryActive(false);
+    await scheduleDailyReminderNotification();
+    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1001 })] });
+  });
+
+  it("ignores a stale server-delivery marker when server reminders are disabled", async () => {
+    storage.set("nuj.daily_reminder", JSON.stringify({ enabled: true, time: "08:00", intervalDays: 1 }));
+    setServerReminderDeliveryActive(true);
+    await scheduleDailyReminderNotification();
+    expect(native.schedule).toHaveBeenCalledWith({ notifications: [expect.objectContaining({ id: 1001 })] });
   });
 
   it("does not reschedule after being switched off during a permission check", async () => {

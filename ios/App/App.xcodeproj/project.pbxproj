@@ -19,6 +19,12 @@
 		7A6C4B112EDC100100C1A123 /* BadgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */; };
 		7A6C4B212EDC100100C1A123 /* NujBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */; };
 		7A6C4B312EDC100100C1A123 /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */; };
+		7A6C4C012EDC100100C1A123 /* NujSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C002EDC100100C1A123 /* NujSessionStore.swift */; };
+		7A6C4C112EDC100100C1A123 /* NujApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C102EDC100100C1A123 /* NujApi.swift */; };
+		7A6C4C212EDC100100C1A123 /* NujSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C202EDC100100C1A123 /* NujSessionPlugin.swift */; };
+		7A6C4C312EDC100100C1A123 /* NujNotificationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C302EDC100100C1A123 /* NujNotificationDelegate.swift */; };
+		7A6C4C412EDC100100C1A123 /* NujIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C402EDC100100C1A123 /* NujIntents.swift */; };
+		7A6C4C512EDC100100C1A123 /* NujQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6C4C502EDC100100C1A123 /* NujQuickActions.swift */; };
 		7FBD46CD2FFFBE4400376A82 /* AppClip.app in Embed App Clips */ = {isa = PBXBuildFile; fileRef = 7FBD46C12FFFBE4200376A82 /* AppClip.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -60,6 +66,12 @@
 		7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgePlugin.swift; sourceTree = "<group>"; };
 		7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujBridgeViewController.swift; sourceTree = "<group>"; };
 		7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
+		7A6C4C002EDC100100C1A123 /* NujSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujSessionStore.swift; sourceTree = "<group>"; };
+		7A6C4C102EDC100100C1A123 /* NujApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujApi.swift; sourceTree = "<group>"; };
+		7A6C4C202EDC100100C1A123 /* NujSessionPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujSessionPlugin.swift; sourceTree = "<group>"; };
+		7A6C4C302EDC100100C1A123 /* NujNotificationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujNotificationDelegate.swift; sourceTree = "<group>"; };
+		7A6C4C402EDC100100C1A123 /* NujIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujIntents.swift; sourceTree = "<group>"; };
+		7A6C4C502EDC100100C1A123 /* NujQuickActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NujQuickActions.swift; sourceTree = "<group>"; };
 		7FB1BF202FFD9BA4007E715D /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7FBD46C12FFFBE4200376A82 /* AppClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AppClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -127,6 +139,12 @@
 				7A6C4B102EDC100100C1A123 /* BadgePlugin.swift */,
 				7A6C4B202EDC100100C1A123 /* NujBridgeViewController.swift */,
 				7A6C4B302EDC100100C1A123 /* AppleSignInPlugin.swift */,
+				7A6C4C002EDC100100C1A123 /* NujSessionStore.swift */,
+				7A6C4C102EDC100100C1A123 /* NujApi.swift */,
+				7A6C4C202EDC100100C1A123 /* NujSessionPlugin.swift */,
+				7A6C4C302EDC100100C1A123 /* NujNotificationDelegate.swift */,
+				7A6C4C402EDC100100C1A123 /* NujIntents.swift */,
+				7A6C4C502EDC100100C1A123 /* NujQuickActions.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -258,6 +276,12 @@
 				7A6C4B112EDC100100C1A123 /* BadgePlugin.swift in Sources */,
 				7A6C4B212EDC100100C1A123 /* NujBridgeViewController.swift in Sources */,
 				7A6C4B312EDC100100C1A123 /* AppleSignInPlugin.swift in Sources */,
+				7A6C4C012EDC100100C1A123 /* NujSessionStore.swift in Sources */,
+				7A6C4C112EDC100100C1A123 /* NujApi.swift in Sources */,
+				7A6C4C212EDC100100C1A123 /* NujSessionPlugin.swift in Sources */,
+				7A6C4C312EDC100100C1A123 /* NujNotificationDelegate.swift in Sources */,
+				7A6C4C412EDC100100C1A123 /* NujIntents.swift in Sources */,
+				7A6C4C512EDC100100C1A123 /* NujQuickActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

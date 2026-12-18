@@ -8,6 +8,7 @@ import {
   loadDailyReminderSettings,
 } from "@/lib/dailyReminder";
 import { derivePresenceStatus, getCurrentUserId, getLatestCheckinForUser } from "@/lib/supabaseData";
+import { CHECKIN_ACTION_ID } from "@/lib/notificationCategories";
 
 interface AttentionBadgeInputs {
   unreadCount: number;
@@ -163,6 +164,8 @@ const registerNativeReminderListeners = () => {
   LocalNotifications.addListener("localNotificationActionPerformed", async (event) => {
     const notificationId = (event as { notification?: { id?: number } }).notification?.id;
     if (!isCheckinReminderNotificationId(notificationId)) return;
+    // The "I'm good" action checks the user in (see notificationActions.ts); flagging a reminder then would race it.
+    if ((event as { actionId?: string }).actionId === CHECKIN_ACTION_ID) return;
 
     await handleDailyReminderNotification();
     await syncAttentionBadgeCount();

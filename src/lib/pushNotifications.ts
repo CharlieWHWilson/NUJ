@@ -1,22 +1,25 @@
 import { Capacitor } from "@capacitor/core";
 import {
   PushNotifications,
+  type ActionPerformed,
   type PermissionStatus,
   type Token,
 } from "@capacitor/push-notifications";
 import { supabase } from "@/lib/supabase";
+import { performNotificationAction, resolveNotificationAction } from "@/lib/notificationActions";
 
 const PUSH_TOKEN_STORAGE_KEY = "nuj.push_token.current";
 const PENDING_PUSH_TOKEN_STORAGE_KEY = "nuj.push_token.pending";
-const PUSH_OPEN_DASHBOARD_KEY = "nuj.push.open_dashboard";
-const PUSH_OPEN_DASHBOARD_EVENT = "nuj:open-dashboard";
+export const PUSH_OPEN_PATH_KEY = "nuj.push.open_path";
+export const PUSH_OPEN_PATH_EVENT = "nuj:open-path";
+export const PUSH_TOKEN_UPDATED_EVENT = "nuj:push-token-updated";
 
 let listenersRegistered = false;
 let registrationPromise: Promise<void> | null = null;
 
 const isNativePushEnvironment = () => Capacitor.isNativePlatform();
 
-const getStoredPushToken = () => {
+export const getStoredPushToken = () => {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(PUSH_TOKEN_STORAGE_KEY);
 };
@@ -46,12 +49,25 @@ const clearPendingPushToken = () => {
   window.localStorage.removeItem(PENDING_PUSH_TOKEN_STORAGE_KEY);
 };
 
-const requestDashboardOpenFromPush = () => {
+export const requestOpenPath = (path: string) => {
   if (typeof window === "undefined") return;
 
-  window.sessionStorage.setItem(PUSH_OPEN_DASHBOARD_KEY, "1");
-  window.dispatchEvent(new CustomEvent(PUSH_OPEN_DASHBOARD_EVENT));
+  window.sessionStorage.setItem(PUSH_OPEN_PATH_KEY, path);
+  window.dispatchEvent(new CustomEvent(PUSH_OPEN_PATH_EVENT));
   window.dispatchEvent(new Event("nuj:refresh"));
+};
+
+export const handlePushActionPerformed = async (event: ActionPerformed) => {
+  const intent = resolveNotificationAction(event.actionId, event.notification?.data);
+  if (intent.kind === "open") {
+    requestOpenPath(intent.path);
+    return;
+  }
+  try {
+    await performNotificationAction(intent);
+  } catch (error) {
+    console.warn("Push action failed", error);
+  }
 };
 
 const deletePushToken = async (userId: string, token: string) => {
@@ -101,6 +117,7 @@ const persistPushTokenValueForCurrentUser = async (tokenValue: string) => {
 
   setStoredPushToken(tokenValue);
   clearPendingPushToken();
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PUSH_TOKEN_UPDATED_EVENT));
 
   return { ok: true as const };
 };
@@ -144,8 +161,8 @@ const ensurePushListeners = () => {
     if (typeof window !== "undefined") window.dispatchEvent(new Event("nuj:refresh"));
   });
 
-  PushNotifications.addListener("pushNotificationActionPerformed", () => {
-    requestDashboardOpenFromPush();
+  PushNotifications.addListener("pushNotificationActionPerformed", (event) => {
+    void handlePushActionPerformed(event);
   });
 
   listenersRegistered = true;

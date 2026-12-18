@@ -35,48 +35,55 @@ import {
 import { scheduleDailyReminderNotification } from "./lib/dailyReminder";
 import { isAuthenticated, isVerifiedAuthUser } from "./lib/auth";
 import { isAppleSignInInProgress, onAppleSignInComplete } from "./lib/appleSignIn";
-import { registerForPushNotifications, syncPendingPushToken } from "./lib/pushNotifications";
+import {
+  PUSH_OPEN_PATH_EVENT,
+  PUSH_OPEN_PATH_KEY,
+  PUSH_TOKEN_UPDATED_EVENT,
+  registerForPushNotifications,
+  syncPendingPushToken,
+} from "./lib/pushNotifications";
 import { clearAttentionBadgeCount, initializeAttentionBadge } from "./lib/attentionBadge";
+import { registerLocalNotificationActionListener, registerNotificationActionTypes } from "./lib/notificationActions";
+import { syncReminderPreferencesAndSchedule } from "./lib/reminderPreferences";
+import { maybeAutoCheckin } from "./lib/autoCheckin";
+import { addNativeActionListener, markNativeSessionCheckPending } from "./lib/nativeSession";
 
 const queryClient = new QueryClient();
 
 export type AuthState = "loading" | "authenticated" | "unauthenticated";
 
-const PUSH_OPEN_DASHBOARD_KEY = "nuj.push.open_dashboard";
-const PUSH_OPEN_DASHBOARD_EVENT = "nuj:open-dashboard";
-
-const PushDashboardRedirectHandler = ({ authState }: { authState: AuthState }) => {
+const PushOpenPathHandler = ({ authState }: { authState: AuthState }) => {
   const navigate = useNavigate();
 
-  const openDashboardIfRequested = () => {
+  const openPathIfRequested = () => {
     if (authState !== "authenticated" || typeof window === "undefined") {
       return;
     }
 
-    const shouldOpenDashboard = window.sessionStorage.getItem(PUSH_OPEN_DASHBOARD_KEY) === "1";
-    if (!shouldOpenDashboard) {
+    const path = window.sessionStorage.getItem(PUSH_OPEN_PATH_KEY);
+    if (!path) {
       return;
     }
 
-    window.sessionStorage.removeItem(PUSH_OPEN_DASHBOARD_KEY);
-    navigate("/dashboard");
+    window.sessionStorage.removeItem(PUSH_OPEN_PATH_KEY);
+    navigate(path.startsWith("/") ? path : "/dashboard");
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const onPushDashboardRequest = () => {
-      openDashboardIfRequested();
+    const onOpenPathRequest = () => {
+      openPathIfRequested();
     };
 
-    window.addEventListener(PUSH_OPEN_DASHBOARD_EVENT, onPushDashboardRequest);
+    window.addEventListener(PUSH_OPEN_PATH_EVENT, onOpenPathRequest);
     return () => {
-      window.removeEventListener(PUSH_OPEN_DASHBOARD_EVENT, onPushDashboardRequest);
+      window.removeEventListener(PUSH_OPEN_PATH_EVENT, onOpenPathRequest);
     };
   }, [authState]);
 
   useEffect(() => {
-    openDashboardIfRequested();
+    openPathIfRequested();
   }, [authState]);
 
   return null;
@@ -198,6 +205,7 @@ const App = () => {
   }, []);
 
   useEffect(() => {
+    void registerNotificationActionTypes();
     scheduleDailyReminderNotification();
   }, []);
 
@@ -207,25 +215,48 @@ const App = () => {
       return;
     }
 
-    void registerForPushNotifications();
+    registerLocalNotificationActionListener();
+    void registerForPushNotifications().then(() => syncReminderPreferencesAndSchedule());
     void syncPendingPushToken();
     void initializeAttentionBadge();
+    void maybeAutoCheckin();
+
+    // Server reminders need a device to push to, so re-sync once the APNs token lands.
+    const handlePushTokenUpdated = () => {
+      void syncReminderPreferencesAndSchedule();
+    };
+    window.addEventListener(PUSH_TOKEN_UPDATED_EVENT, handlePushTokenUpdated);
+
+    // Siri / lock-screen actions may have changed state (and refreshed the session) while we were suspended.
+    const nativeActionListener = addNativeActionListener(() => {
+      markNativeSessionCheckPending();
+      void initializeAttentionBadge();
+      window.dispatchEvent(new Event("nuj:refresh"));
+    });
 
     // iOS keeps whatever badge the last push set, so reconcile whenever the app returns to the foreground.
     const handleVisibilityChange = () => {
-      if (!document.hidden) void initializeAttentionBadge();
+      if (!document.hidden) {
+        void initializeAttentionBadge();
+        void maybeAutoCheckin();
+      }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const resumeListener = Capacitor.isNativePlatform()
       ? CapacitorApp.addListener("appStateChange", ({ isActive }) => {
-        if (isActive) void initializeAttentionBadge();
+        if (isActive) {
+          void initializeAttentionBadge();
+          void maybeAutoCheckin();
+        }
       })
       : null;
 
     return () => {
+      window.removeEventListener(PUSH_TOKEN_UPDATED_EVENT, handlePushTokenUpdated);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       void resumeListener?.then((handle) => handle.remove());
+      void nativeActionListener.then((handle) => handle?.remove());
     };
   }, [authState]);
 
@@ -235,7 +266,7 @@ const App = () => {
         <Toaster />
         <Sonner />
         <BrowserRouter basename={import.meta.env.BASE_URL} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <PushDashboardRedirectHandler authState={authState} />
+          <PushOpenPathHandler authState={authState} />
           <DeepLinkHandler authState={authState} />
           <Suspense fallback={(
             <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground" role="status">

@@ -45,6 +45,27 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>social.nuj.app.checkin</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Check in</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Let your mates know you're around</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>hand.thumbsup</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>social.nuj.app.dashboard</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>See who's around</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>person.2</string>
+		</dict>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

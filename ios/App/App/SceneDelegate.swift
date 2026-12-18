@@ -14,6 +14,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let urlContext = connectionOptions.urlContexts.first {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: urlContext.url, options: [:])
         }
+
+        if let shortcutItem = connectionOptions.shortcutItem {
+            NujQuickActions.handle(shortcutItem)
+        }
+    }
+
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(NujQuickActions.handle(shortcutItem))
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

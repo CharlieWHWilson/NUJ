@@ -13,6 +13,8 @@ export const APP_STORAGE_KEYS = [
   "nuj.daily_reminder",
   "nuj.last_checkin_at",
   "nuj_checkin_date_v2",
+  "nuj.auto_checkin_on_open",
+  "nuj.reminder.server_delivery",
 ];
 
 export const clearAppStorage = () => {

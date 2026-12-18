@@ -54,6 +54,8 @@ vi.mock("./lib/dailyReminder", () => ({
   hasReminderIntervalElapsed: vi.fn(() => true),
   isCheckinReminderNotificationId: vi.fn(() => false),
   loadDailyReminderSettings: vi.fn(() => ({ enabled: false, time: "08:00", intervalDays: 1 })),
+  isServerReminderDeliveryActive: vi.fn(() => false),
+  setServerReminderDeliveryActive: vi.fn(),
 }));
 
 import App from "./App";

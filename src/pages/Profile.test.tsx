@@ -14,6 +14,7 @@ vi.mock("@/lib/dailyReminder", () => ({
   REMINDER_INTERVAL_OPTIONS: [1, 2, 3, 4, 5, 6, 7],
   loadDailyReminderSettings: () => ({ enabled: false, time: "08:00", intervalDays: 1 }),
   requestDailyReminderPermission: vi.fn(), saveDailyReminderSettings: vi.fn(), scheduleDailyReminderNotification: vi.fn(),
+  isServerReminderDeliveryActive: vi.fn(() => false), setServerReminderDeliveryActive: vi.fn(),
 }));
 vi.mock("@/lib/attentionBadge", () => ({ initializeAttentionBadge: vi.fn() }));
 vi.mock("@/lib/sharedGroups", () => ({ listSharedGroups: mocks.groups }));

@@ -16,8 +16,10 @@ import {
   loadDailyReminderSettings,
   requestDailyReminderPermission,
   saveDailyReminderSettings,
-  scheduleDailyReminderNotification,
 } from "@/lib/dailyReminder";
+import { syncReminderPreferencesAndSchedule } from "@/lib/reminderPreferences";
+import { loadAutoCheckinEnabled, maybeAutoCheckin, saveAutoCheckinEnabled } from "@/lib/autoCheckin";
+import { Capacitor } from "@capacitor/core";
 import { initializeAttentionBadge } from "@/lib/attentionBadge";
 import { logoutUser, requestPasswordReset, updateCurrentUsername } from "@/lib/auth";
 import { clearAppStorage } from "@/lib/utils";
@@ -35,6 +37,8 @@ const Profile = () => {
   const [dailyReminderEnabled, setDailyReminderEnabled] = useState(initialReminderSettings.enabled);
   const [reminderTime, setReminderTime] = useState(initialReminderSettings.time);
   const [reminderIntervalDays, setReminderIntervalDays] = useState(initialReminderSettings.intervalDays);
+  const [autoCheckinEnabled, setAutoCheckinEnabled] = useState(() => loadAutoCheckinEnabled());
+  const isNativeIos = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
   const [resetRequested, setResetRequested] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -68,13 +72,19 @@ const Profile = () => {
   };
 
   const persistReminderSettings = (nextEnabled: boolean, nextTime: string, nextIntervalDays = reminderIntervalDays) => {
-    saveDailyReminderSettings({
+    const settings = {
       enabled: nextEnabled,
       time: nextTime,
       intervalDays: nextIntervalDays,
-    });
-    scheduleDailyReminderNotification();
-    void initializeAttentionBadge();
+    };
+    saveDailyReminderSettings(settings);
+    void syncReminderPreferencesAndSchedule(settings).then(() => initializeAttentionBadge());
+  };
+
+  const handleToggleAutoCheckin = (checked: boolean) => {
+    setAutoCheckinEnabled(checked);
+    saveAutoCheckinEnabled(checked);
+    if (checked) void maybeAutoCheckin();
   };
 
   const handleToggleReminder = async (checked: boolean) => {
@@ -394,6 +404,30 @@ const Profile = () => {
                 </div>
               </div>
             </>
+          )}
+        </div>
+
+        <div className="nuj-card p-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-medium text-sm">Count opening NUJ as a check-in</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Opening the app is enough to let your mates know you're around today.
+              </p>
+            </div>
+            <Switch
+              checked={autoCheckinEnabled}
+              onCheckedChange={handleToggleAutoCheckin}
+              aria-label="Count opening NUJ as a check-in"
+            />
+          </div>
+
+          {isNativeIos && (
+            <div className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground space-y-1.5">
+              <p className="font-medium text-foreground text-sm">Check in without opening the app</p>
+              <p>Tap <span className="font-medium text-foreground">👍 I'm good</span> on a reminder, or long-press the NUJ icon.</p>
+              <p>Say <span className="font-medium text-foreground">“Check in on NUJ”</span> to Siri, or add it to a Shortcuts automation, the Action Button or an NFC tag.</p>
+            </div>
           )}
         </div>
 

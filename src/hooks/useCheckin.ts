@@ -3,11 +3,10 @@ import {
   derivePresenceStatus,
   getCurrentUserId,
   getLatestCheckinForUser,
-  upsertCurrentUserCheckin,
 } from "@/lib/supabaseData";
 import { supabase } from "@/lib/supabase";
-import { clearAttentionBadgeCount, setNeedsCheckInAndSyncBadge } from "@/lib/attentionBadge";
 import { recordLastCheckin } from "@/lib/dailyReminder";
+import { performCheckin } from "@/lib/checkin";
 import { useAppRefresh } from "./useAppRefresh";
 
 const toErrorMessage = (error: unknown, fallback: string) => {
@@ -105,12 +104,8 @@ export const useCheckin = (currentUserId?: string) => {
 
     try {
       setError(null);
-      await upsertCurrentUserCheckin();
-      recordLastCheckin(new Date());
-      await clearAttentionBadgeCount();
-      await setNeedsCheckInAndSyncBadge(false);
+      await performCheckin();
       setCheckedIn(true);
-      window.dispatchEvent(new Event("nuj:checkin-updated"));
       return true;
     } catch (err) {
       setCheckedIn(false);

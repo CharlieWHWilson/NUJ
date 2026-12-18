@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { CHECKIN_REMINDER_CATEGORY } from "@/lib/notificationCategories";
 
 export interface DailyReminderSettings {
   enabled: boolean;
@@ -9,6 +10,8 @@ export interface DailyReminderSettings {
 
 const REMINDER_STORAGE_KEY = "nuj.daily_reminder";
 export const LAST_CHECKIN_STORAGE_KEY = "nuj.last_checkin_at";
+// Set after server delivery is enabled and preferences have been synchronized.
+export const SERVER_REMINDER_DELIVERY_KEY = "nuj.reminder.server_delivery";
 export const REMINDER_INTERVAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 const DEFAULT_SETTINGS: DailyReminderSettings = {
   enabled: false,
@@ -66,6 +69,25 @@ export const saveDailyReminderSettings = (settings: DailyReminderSettings) => {
   if (typeof window === "undefined") return;
 
   window.localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(settings));
+};
+
+export const isServerReminderDeliveryActive = () => {
+  if (typeof window === "undefined" || import.meta.env.VITE_SERVER_CHECKIN_REMINDERS_ENABLED !== "true") return false;
+  try {
+    return window.localStorage.getItem(SERVER_REMINDER_DELIVERY_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const setServerReminderDeliveryActive = (active: boolean) => {
+  if (typeof window === "undefined") return;
+  try {
+    if (active) window.localStorage.setItem(SERVER_REMINDER_DELIVERY_KEY, "1");
+    else window.localStorage.removeItem(SERVER_REMINDER_DELIVERY_KEY);
+  } catch {
+    // Storage unavailable; fall back to local reminders.
+  }
 };
 
 const loadLastCheckin = (): Date | null => {
@@ -161,6 +183,7 @@ const scheduleNativeReminder = async (settings: DailyReminderSettings) => {
         id: INTERVAL_REMINDER_IDS[index],
         title: REMINDER_TITLE,
         body: REMINDER_BODY,
+        actionTypeId: CHECKIN_REMINDER_CATEGORY,
         schedule: { at, allowWhileIdle: true },
       })),
     });
@@ -175,6 +198,7 @@ const scheduleNativeReminder = async (settings: DailyReminderSettings) => {
         id: DAILY_REMINDER_NOTIFICATION_ID,
         title: REMINDER_TITLE,
         body: REMINDER_BODY,
+        actionTypeId: CHECKIN_REMINDER_CATEGORY,
         schedule: {
           on: {
             hour: hours,
@@ -246,6 +270,7 @@ export const scheduleInactivityReminder = async (lastCheckinAt: string | Date | 
           id: INACTIVITY_REMINDER_NOTIFICATION_ID,
           title: "",
           body: "You haven't checked in for over a week. Tap to let your mates know you're there.",
+          actionTypeId: CHECKIN_REMINDER_CATEGORY,
           schedule: { at: fireAt, allowWhileIdle: true },
         },
       ],
@@ -269,6 +294,8 @@ export const scheduleDailyReminderNotification = async () => {
       await cancelNativeReminder();
       const latestSettings = loadDailyReminderSettings();
       if (!latestSettings.enabled) return;
+      // The server pushes smarter reminders to this device; don't duplicate them locally.
+      if (isServerReminderDeliveryActive()) return;
       const hasPermission = await ensureNativeReminderPermission();
       if (!hasPermission || !loadDailyReminderSettings().enabled) return;
       await scheduleNativeReminder(latestSettings);

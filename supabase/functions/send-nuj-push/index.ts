@@ -98,6 +98,10 @@ interface AuthorizedPush {
   data: Record<string, unknown>
 }
 
+// Registered by the app (see src/lib/notificationCategories.ts) so a new NUJ can be acknowledged
+// straight from the notification without opening the app.
+const NEW_NUJ_CATEGORY = 'NUJ_NEW_NUJ'
+
 async function getRecipientBadgeCount(
   supabaseAdmin: SupabaseClient,
   userId: string,
@@ -271,6 +275,7 @@ Deno.serve(async (req) => {
           },
           sound: 'default',
           badge: badgeCount,
+          ...(kind === 'new_nuj' ? { category: NEW_NUJ_CATEGORY } : {}),
         },
         ...(data ? { data } : {}),
       }

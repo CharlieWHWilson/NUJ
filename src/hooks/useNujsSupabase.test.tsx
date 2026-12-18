@@ -451,11 +451,7 @@ describe("useNujsSupabase", () => {
     expect(result.current.nujsReceived).toHaveLength(0);
     expect(state.nujs[0].acknowledged_at).not.toBeNull();
     expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("send-nuj-push", {
-      body: expect.objectContaining({
-        recipientUserId: "user-a",
-        title: "NUJ acknowledged",
-        body: "User B acknowledged your NUJ.",
-      }),
+      body: { data: expect.objectContaining({ type: "nuj_acknowledged", nujId: "n-1" }) },
     });
   });
 

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { NujReceived } from "@/data/mockData";
 import { NujSent } from "@/data/nujsSent";
 import { syncAttentionBadgeCount } from "@/lib/attentionBadge";
+import { acknowledgeNujAndNotifySender } from "@/lib/nujs";
 import { useAppRefresh } from "./useAppRefresh";
 
 export const ACTIVE_NUJ_EXISTS_ERROR = "An active NUJ is already waiting for acknowledgement.";
@@ -301,42 +302,8 @@ export const useNujsSupabase = () => {
 
   const acknowledgeReceivedNuj = async (nujId: string) => {
     try {
-      const acknowledgedAt = new Date().toISOString();
-      const { data: acknowledgedNuj, error: updateError } = await supabase
-        .from("nujs")
-        .update({ acknowledged_at: acknowledgedAt })
-        .eq("id", nujId)
-        .select("id, sender_user_id, recipient_user_id")
-        .single();
-
-      if (updateError) throw updateError;
-
-      const acknowledgedRow = acknowledgedNuj as Pick<NujRow, "id" | "sender_user_id" | "recipient_user_id"> | null;
-      if (acknowledgedRow?.sender_user_id && acknowledgedRow.sender_user_id !== acknowledgedRow.recipient_user_id) {
-        const { data: userData } = await supabase.auth.getUser();
-        const acknowledgerDisplayName = await getPushDisplayName(acknowledgedRow.recipient_user_id, userData.user?.user_metadata?.username);
-
-        const { error: pushError } = await supabase.functions.invoke("send-nuj-push", {
-          body: {
-            recipientUserId: acknowledgedRow.sender_user_id,
-            title: "NUJ acknowledged",
-            body: `${acknowledgerDisplayName} acknowledged your NUJ.`,
-            data: {
-              type: "nuj_acknowledged",
-              nujId: acknowledgedRow.id,
-              acknowledgedAt,
-            },
-          },
-        });
-
-        // Keep acknowledge UX successful even if notification delivery fails.
-        if (pushError) {
-          console.warn("Failed to send acknowledgement push", pushError.message);
-        }
-      }
-
+      await acknowledgeNujAndNotifySender(nujId);
       setNujsReceived((prev) => prev.filter((n) => n.id !== nujId));
-      await syncAttentionBadgeCount();
     } catch (err) {
       console.error("Error acknowledging received NUJ:", err);
       throw err;

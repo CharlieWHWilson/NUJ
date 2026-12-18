@@ -12,6 +12,8 @@ describe("Mission", () => {
     expect(screen.queryByRole("img", { name: "NUJ" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Stay connected with your mates." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How NUJ works" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Setup guide" })).toHaveAttribute("href", "/setup");
+    expect(screen.getByRole("link", { name: "Read the setup guide" })).toHaveAttribute("href", "/setup");
     const checkInButton = screen.getByRole("button", { name: "More about Check in" });
     const nujButton = screen.getByRole("button", { name: "More about Send a NUJ" });
     const checkInRow = checkInButton.closest(".mission-rhythm-row");

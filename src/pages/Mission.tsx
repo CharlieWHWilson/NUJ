@@ -44,6 +44,7 @@ const Mission = () => {
       <header className="mission-header mission-container">
         <Link to="/" aria-label="NUJ home" className="text-3xl font-bold tracking-tight">NUJ</Link>
         <nav aria-label="Website navigation">
+          <Link to="/setup" className="mission-text-link">Setup guide</Link>
           <a href={APP_STORE_URL} className="mission-button mission-button-small">Get NUJ for iPhone <ArrowRight size={16} aria-hidden="true" /></a>
         </nav>
       </header>
@@ -176,6 +177,7 @@ const Mission = () => {
             <p className="mission-app-account text-sm text-muted-foreground">You can also create an account online and use the same account details to sign in to the iPhone app.</p>
             <p className="text-sm text-muted-foreground">Push notifications, including notifications when someone sends you a NUJ, are available through the iPhone app when notifications are enabled.</p>
             <Link to="/auth?mode=register" className="mission-text-link">Create an account online <ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link to="/setup" className="mission-text-link">Read the setup guide <ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
         </section>
 

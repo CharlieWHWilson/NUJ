@@ -56,6 +56,12 @@
   font-size: 0.875rem;
 }
 
+.mission-header nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
 .mission-button {
   display: inline-flex;
   align-items: center;

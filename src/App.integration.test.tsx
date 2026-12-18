@@ -125,6 +125,28 @@ describe("App integration routing", () => {
     expect(screen.queryByText("Sign in or create an account")).not.toBeInTheDocument();
   });
 
+  it("opens the public setup guide from the explainer without waiting for authentication", async () => {
+    window.history.pushState({}, "", "/explainer");
+    isAuthenticatedMock.mockImplementation(() => new Promise<boolean>(() => {}));
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole("link", { name: "Setup guide" }));
+
+    expect(await screen.findByRole("heading", { name: "Set up NUJ" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/setup");
+    expect(screen.getByRole("heading", { name: "Add a mate" })).toBeInTheDocument();
+  });
+
+  it("opens the setup guide directly without waiting for authentication", async () => {
+    window.history.pushState({}, "", "/setup");
+    isAuthenticatedMock.mockImplementation(() => new Promise<boolean>(() => {}));
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Set up NUJ" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/setup");
+  });
+
   it("keeps the explainer out of the native app and hides its sign-in link", async () => {
     vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
     vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");

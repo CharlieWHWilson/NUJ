@@ -1,0 +1,50 @@
+.setup-content {
+  max-width: 760px;
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+
+.setup-intro {
+  margin-bottom: 2rem;
+}
+
+.setup-intro p + p,
+.setup-section p + p {
+  margin-top: 0.75rem;
+}
+
+.setup-section {
+  margin-top: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  box-shadow: var(--nuj-card-shadow);
+}
+
+.setup-section h3 {
+  margin-top: 1.5rem;
+}
+
+.setup-section a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.setup-steps {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin-block: 1rem;
+}
+
+.setup-steps li {
+  padding-left: 0.4rem;
+}
+
+.setup-steps li + li {
+  margin-top: 0.75rem;
+}
+
+.setup-steps li::marker {
+  font-weight: 600;
+}
